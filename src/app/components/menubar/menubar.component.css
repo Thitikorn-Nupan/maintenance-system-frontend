@@ -1,0 +1,25 @@
+.btn {
+  transition: .3s ;
+
+}
+.btn:hover{
+  transition:ease-in-out .1s;
+  font-size: 15px;
+}
+
+.dropdown {
+  transition: .3s ;
+
+}
+.dropdown:hover{
+  transition:ease-in-out .1s;
+  font-size: 15px;
+}
+.nav-item {
+  transition: .3s ;
+
+}
+.nav-item:hover{
+  transition:ease-in-out .1s;
+  font-size: 15px;
+}

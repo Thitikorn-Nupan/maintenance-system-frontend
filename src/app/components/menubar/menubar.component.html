@@ -1,0 +1,82 @@
+<header>
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-light bg-secondary">
+    <div class="container-fluid w-75">
+      <a class="navbar-brand p-3" [routerLink]="''" style="color: white; width:250px;">
+        <img [src]="'assets/maintenance.png'" width="30" height="30" class="d-inline-block align-text-top " style="margin-right: 10px"/>
+         Maintenance System
+      </a>
+      <div class="collapse navbar-collapse " id="navbarTogglerDemo03" >
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0" >
+          <li class="nav-item">
+            <a [routerLink]="'home'" class="nav-link" aria-current="page"  style="color: white">Home</a>
+          </li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" id="navbarDropdownMenuLink" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="color: white">
+              Tables
+            </a>
+            <ul class="dropdown-menu" aria-labelledby="navbarDropdownMenuLink">
+              <li><a [routerLink]="'members'"  class="dropdown-item {{user ? '' : 'disabled'}}" >Members Table</a></li>
+              <li><a [routerLink]="'companies'" class="dropdown-item {{user ? '' : 'disabled'}}">Company Table</a></li>
+              <li *ngIf="user?.authorities === 'admin'"><a class="dropdown-item" routerLink="invoices">Invoice Table</a></li>
+            </ul>
+          </li>
+          <li *ngIf="!user" class="nav-item">
+            <a [routerLink]="'login'" class="nav-link"  style="color: white">Login</a>
+          </li>
+          <li  *ngIf="!user" class="nav-item">
+            <a [routerLink]="'sign-in'" class="nav-link"  style="color: white">Sig In</a>
+          </li>
+          <li  *ngIf="user?.authorities === 'admin'" class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownMenuLink3" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="color: white">
+              Forms Create
+            </a>
+            <ul class="dropdown-menu" aria-labelledby="navbarDropdownMenuLink3">
+              <li><a [routerLink]="'member-form'" class="dropdown-item" >Member Form</a></li>
+              <li><a [routerLink]="'company-form'" class="dropdown-item">Company Form</a></li>
+              <li><a [routerLink]="'invoice-form'" class="dropdown-item" >Invoice & Invoice Detail Form</a></li>
+            </ul>
+          </li>
+        </ul>
+
+        <li *ngIf="user" class="d-flex nav-item dropdown" style="color: white">
+          <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownMenuLink2" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <img src="https://www.svgrepo.com/show/527961/user.svg"
+                 class="rounded-circle m-2"
+                 height="20"
+                 alt="Portrait of a Woman"
+                 loading="lazy"
+            />
+            welcome , {{ user.fullname }}
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownMenuLink2">
+            <li><a class="dropdown-item" routerLink="user-edit-form">Setting</a></li>
+            <li><a class="dropdown-item" style="cursor: pointer" (click)="logout()">Logout</a></li>
+          </ul>
+        </li>
+      </div>
+    </div>
+  </nav>
+  <!-- Navbar -->
+
+  <!-- Background image -->
+  <div
+    class="p-5 text-center bg-image"
+    style="
+      background-position: center;
+      background-repeat: no-repeat;
+      backdrop-filter: none;
+      background-size: cover;
+      height: 350px;">
+    <div class="mask" style="margin-bottom: 90px">
+      <img [src]="'assets/maintenance.png'" width="150" height="150" class="align-text-top"/>
+      <div class="d-flex justify-content-center align-items-center h-100">
+        <div class="text-white">
+          <h1 class="mb-3 text-black mt-4">Maintenance System</h1>
+          <a  [routerLink]="'home'"  data-mdb-ripple-init class="btn btn-outline-secondary  mt-2" role="button" >Invoices Detail history</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Background image -->
+</header>

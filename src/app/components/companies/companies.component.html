@@ -1,0 +1,40 @@
+<ng-container *ngIf="companies">
+  <div  class="container w-75 mt-4" style="margin: 0 auto; max-width: fit-content ;overflow-y: auto; max-height: 450px"  >
+    <h3>Companies Table</h3>
+    <table class="table table-bordered mt-3" >
+      <thead>
+      <tr >
+        <th scope="col">ID</th>
+        <th scope="col">Name</th>
+        <th scope="col">Address</th>
+        <th scope="col">Phone</th>
+        <th *ngIf="user?.authorities === 'admin'" scope="col">Option</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr *ngFor="let company of companies">
+        <th scope="row">{{company.cid}}</th>
+        <td>{{company.name}}</td>
+        <td>{{company.address}}</td>
+        <td>{{company.cPhone}}</td>
+        <td *ngIf="user?.authorities === 'admin'">
+          <div class="btn-group">
+            <a  [routerLink]="'edit'" class="btn btn-warning" [queryParams]="{cid : company.cid}">Edit</a>
+            <button class="btn btn-danger" (click)="onDeleteClicked(company.cid)">Delete</button>
+          </div>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+</ng-container>
+
+
+<pop-up
+  [visible]="visible"
+  [headerTitle]="headerTitle"
+  [iconMode]="iconMode"
+  [body]="body"
+  (closeEvent)="setCloseEvent()"
+  (okEvent)="setOkEvent()">
+</pop-up>

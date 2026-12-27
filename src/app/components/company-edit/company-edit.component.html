@@ -1,0 +1,65 @@
+<ng-container *ngIf="form">
+  <div class="container mt-5">
+    <div class="row d-flex justify-content-center">
+      <div class="col-md-6">
+        <div class="card px-5 py-5" id="form1">
+          <form [formGroup]="form"
+                class="form-data"
+                autocomplete="off"
+                (ngSubmit)="edit()">
+            <h2 class="text-center"> Edit Company (ID {{ company?.cid }})<strong class="text-danger mt-2" style="display:block;"></strong></h2>
+            <div class="forms-inputs mb-4">
+              <p class="mb-2">Name (current : {{company?.name}})
+                <strong *ngIf="form.get('name')?.hasError('required') && form.get('name')?.touched" class="text-danger mt-2" >
+                  *
+                </strong>
+              </p>
+              <input [formControlName]="'name'"
+                     [placeholder]="company?.name"
+                     class="form-control w-100" autocomplete="false" type="text" name="name"
+                     required><!-- [(ngModel)]="user.username" -->
+            </div>
+            <div class="forms-inputs mb-4">
+              <p class="mb-2">Address (current : {{company?.address}})
+                <strong *ngIf="form.get('address')?.hasError('required') && form.get('address')?.touched" class="text-danger mt-2" >
+                  *
+                </strong>
+              </p>
+              <input [formControlName]="'address'"
+                     [placeholder]="company?.address"
+                     class="form-control w-100" autocomplete="false" type="text" name="address"
+                     required><!-- [(ngModel)]="user.username" -->
+            </div>
+            <div class="forms-inputs mb-4">
+              <p class="mb-2">Phone (current : {{company?.cPhone}})
+                <strong *ngIf="form.get('cPhone')?.hasError('required') && form.get('cPhone')?.touched" class="text-danger mt-2" >
+                  *
+                </strong>
+              </p>
+              <input
+                     [formControlName]="'cPhone'"
+                     [placeholder]="company?.cPhone"
+                     class="form-control w-100" autocomplete="false" type="text" name="phone"
+                     maxlength="10"
+                     required><!-- [(ngModel)]="user.username" -->
+            </div>
+            <div class="mb-3 mt-3">
+              <button type="submit" class="btn btn-secondary w-100">Edit</button> <!---->
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</ng-container>
+
+
+<pop-up
+  [visible]="visible"
+  [headerTitle]="headerTitle"
+  [iconMode]="iconMode"
+  [body]="body"
+  (closeEvent)="setCloseEvent()"
+  (okEvent)="setOkEvent()">
+</pop-up>
+

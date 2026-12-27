@@ -1,0 +1,44 @@
+<ng-container *ngIf="members">
+  <div  class="container w-75 mt-4"  style="margin: 0 auto; max-width: fit-content ;overflow-y: auto; max-height: 450px">
+    <h3>Members Table</h3>
+    <table class="table table-bordered mt-3">
+      <thead>
+      <tr>
+        <th scope="col">ID</th>
+        <th scope="col">Fullname</th>
+        <th scope="col">Gender</th>
+        <th scope="col">Phone</th>
+        <th scope="col">Birthday</th>
+        <th scope="col">Room</th>
+        <th *ngIf="user?.authorities === 'admin'" scope="col">Option</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr *ngFor="let member of members">
+        <th scope="row">{{member.mid}}</th>
+        <td>{{member.fullname}}</td>
+        <td>{{member.gender}}</td>
+        <td>{{member.mPhone}}</td>
+        <td>{{member.birthday | date : 'mediumDate'}}</td>
+        <td>{{member.roomNumber}}</td>
+        <td *ngIf="user?.authorities === 'admin'">
+          <div class="btn-group">
+            <a [routerLink]="'edit'" class="btn btn-warning"  [queryParams]="{mid : member.mid}">Edit</a>
+            <button class="btn btn-danger" (click)="onDeleteClicked(member.mid)">Delete</button>
+          </div>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+</ng-container>
+
+
+<pop-up
+  [visible]="visible"
+  [headerTitle]="headerTitle"
+  [iconMode]="iconMode"
+  [body]="body"
+  (closeEvent)="setCloseEvent()"
+  (okEvent)="setOkEvent()">
+</pop-up>

@@ -1,0 +1,55 @@
+<ng-container>
+  <!-- Radio buttons -->
+  <div class="container w-75 mt-4" style="margin: 0 auto; max-width: fit-content">
+    <ng-container *ngFor="let problem of problems; let i = index">
+      <div (change)="onProblemClick(problem.pid)" class="form-check form-check-inline">
+        <!-- First cause -->
+        <input
+                checked
+                *ngIf="i === 0;
+                else unChecked"
+                class="form-check-input" type="radio" name="problem"  [value]="problem.pid" style="cursor: pointer">
+        <ng-template #unChecked>
+          <input class="form-check-input" type="radio" name="problem" [value]="problem.pid" style="cursor: pointer">
+        </ng-template>
+        <label class="form-check-label" >{{ problem.type }}</label>
+      </div>
+    </ng-container>
+  </div>
+  <div *ngIf="!enableInvoicesDetailTable" class="d-flex justify-content-center mt-5">
+    <div class="spinner-border" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
+  <div *ngIf="enableInvoicesDetailTable" class="container w-75 mt-4" style="margin: 0 auto; max-width: fit-content; overflow-y: auto; max-height: 450px">
+    <h3>Invoices Detail History Table</h3>
+    <table class="table table-bordered mt-3">
+      <thead>
+      <tr>
+        <th scope="col">ID</th>
+        <th scope="col">Date Start</th>
+        <th scope="col">Date End</th>
+        <th scope="col">Company</th>
+        <th scope="col">Address</th>
+        <th scope="col">Phone</th>
+        <th *ngIf="user?.authorities === 'admin'" scope="col">Option</th>
+      </tr>
+      </thead>
+      <tbody>
+      <ng-container *ngFor="let invoiceDetail of problemAndInvoiceDetails?.invoicesDetail">
+        <tr>
+          <th scope="row">{{ invoiceDetail.ivId }}</th>
+          <td>{{ invoiceDetail.dateStart | date : 'mediumDate' }}</td>
+          <td>{{ invoiceDetail.dateEnd | date : 'mediumDate' }}</td>
+          <td>{{ invoiceDetail.company.name }}</td>
+          <td>{{ invoiceDetail.company.address }}</td>
+          <td>{{ invoiceDetail.company.cPhone }}</td>
+          <td *ngIf="user?.authorities === 'admin'">
+            <a  [routerLink]="'invoice-detail'" class="btn btn-outline-secondary" [queryParams]="{ivId : invoiceDetail.ivId}">Read More</a>
+          </td>
+        </tr>
+      </ng-container>
+      </tbody>
+    </table>
+  </div>
+</ng-container>
