@@ -1,0 +1,38 @@
+.modal-content {
+  border: 0;
+  border-radius: 12px;
+  color: var(--ms-ink);
+}
+
+.modal-title, .modal-body, button {
+  font-family: var(--ms-font);
+}
+
+.modal-body, button {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.modal-title i {
+  margin-right: 6px;
+}
+
+.ok, .cancel {
+  min-width: 88px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--ms-ink);
+  border-radius: 8px;
+  background: var(--ms-ink);
+  color: #fff;
+}
+
+.cancel {
+  background: #fff;
+  color: inherit;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--ms-focus);
+  outline-offset: 2px;
+}

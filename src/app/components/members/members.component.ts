@@ -1,19 +1,28 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, DestroyRef, inject, OnInit} from '@angular/core';
 import {Member} from "../../entities/member";
-import {Router} from "@angular/router";
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {ActivatedRoute, Router} from "@angular/router";
 import {MemberService} from "../../services/member.service";
 import {WebStorageService} from "../../services/web-storage.service";
+import {matchesSearch} from "../../utils/matches-search";
 import {User} from "../../entities/user";
 
 @Component({
   selector: 'app-members',
   templateUrl: './members.component.html',
-  styleUrl: './members.component.css'
+  styleUrls: ['../../styles/page.css', '../../styles/records.css']
 })
 export class MembersComponent implements OnInit {
 
   protected declare user : User | null
-  protected declare members: Member[];
+  protected declare members : Member[]
+  protected searchText : string = ''
+  protected memberToDelete : Member | null = null
+  protected formOpen = false
+  /** The member in the open form; null while adding a new one */
+  protected editedMember : Member | null = null
+  private readonly destroyRef = inject(DestroyRef)
+  protected readonly memberId = (_ : number, member : Member) : number => member.mid
   // ** Popup
   protected iconMode : 'WARN' | 'ERROR' | 'SUCCESS' = 'WARN';
   public visible : boolean = false;
@@ -21,6 +30,7 @@ export class MembersComponent implements OnInit {
   protected body! : string;
 
   constructor(private readonly router: Router,
+              private readonly route: ActivatedRoute,
               private readonly memberService: MemberService,
               private readonly webStorageService: WebStorageService) {}
 
@@ -30,13 +40,30 @@ export class MembersComponent implements OnInit {
       this.headerTitle = 'Warning Authentication';
       this.iconMode = 'WARN'
       this.body = 'You are not allow here!'
+      return // the API needs a token, and the popup sends the user to login
     } else {
       this.user = this.webStorageService.getUserFormToken()
     }
     this.loadMembers()
+    // "New member" in the menu links to /members?form=new
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      if (params.get('form') === 'new' && this.user?.authorities === 'admin') this.openForm(null)
+    })
   }
 
-  private loadMembers(): void {
+  protected openForm(member: Member | null): void {
+    this.editedMember = member
+    this.formOpen = true
+  }
+
+  protected closeForm(): void {
+    this.formOpen = false
+    if (this.route.snapshot.queryParamMap.has('form')) {
+      this.router.navigate([], {relativeTo: this.route, replaceUrl: true}) // so that a reload does not open the form again
+    }
+  }
+
+  protected loadMembers(): void {
     this.memberService.getAllMembers().subscribe(
       (members : Member[]) => (this.members = members),
       (responseError) => {
@@ -61,6 +88,16 @@ export class MembersComponent implements OnInit {
       // alert(`Failed delete member cause ${responseError.error['detail']}`);
       // this.router.navigate(['/login']).then(() => (this.webStorageService.clearSession()));
     })
+  }
+
+  protected get visibleMembers() : Member[] {
+    return this.members.filter(member => matchesSearch(this.searchText, [member.fullname, member.roomNumber, member.mPhone]))
+  }
+
+  protected confirmDelete() : void {
+    const id = this.memberToDelete!.mid
+    this.memberToDelete = null
+    this.onDeleteClicked(id)
   }
 
   protected setCloseEvent() : void {

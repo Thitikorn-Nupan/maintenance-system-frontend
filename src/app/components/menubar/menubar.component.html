@@ -1,82 +1,99 @@
-<header>
-  <!-- Navbar -->
-  <nav class="navbar navbar-expand-lg navbar-light bg-secondary">
-    <div class="container-fluid w-75">
-      <a class="navbar-brand p-3" [routerLink]="''" style="color: white; width:250px;">
-        <img [src]="'assets/maintenance.png'" width="30" height="30" class="d-inline-block align-text-top " style="margin-right: 10px"/>
-         Maintenance System
-      </a>
-      <div class="collapse navbar-collapse " id="navbarTogglerDemo03" >
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0" >
-          <li class="nav-item">
-            <a [routerLink]="'home'" class="nav-link" aria-current="page"  style="color: white">Home</a>
-          </li>
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" id="navbarDropdownMenuLink" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="color: white">
-              Tables
-            </a>
-            <ul class="dropdown-menu" aria-labelledby="navbarDropdownMenuLink">
-              <li><a [routerLink]="'members'"  class="dropdown-item {{user ? '' : 'disabled'}}" >Members Table</a></li>
-              <li><a [routerLink]="'companies'" class="dropdown-item {{user ? '' : 'disabled'}}">Company Table</a></li>
-              <li *ngIf="user?.authorities === 'admin'"><a class="dropdown-item" routerLink="invoices">Invoice Table</a></li>
-            </ul>
-          </li>
-          <li *ngIf="!user" class="nav-item">
-            <a [routerLink]="'login'" class="nav-link"  style="color: white">Login</a>
-          </li>
-          <li  *ngIf="!user" class="nav-item">
-            <a [routerLink]="'sign-in'" class="nav-link"  style="color: white">Sig In</a>
-          </li>
-          <li  *ngIf="user?.authorities === 'admin'" class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownMenuLink3" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="color: white">
-              Forms Create
-            </a>
-            <ul class="dropdown-menu" aria-labelledby="navbarDropdownMenuLink3">
-              <li><a [routerLink]="'member-form'" class="dropdown-item" >Member Form</a></li>
-              <li><a [routerLink]="'company-form'" class="dropdown-item">Company Form</a></li>
-              <li><a [routerLink]="'invoice-form'" class="dropdown-item" >Invoice & Invoice Detail Form</a></li>
-            </ul>
-          </li>
-        </ul>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" routerLink="/home">
+      <img src="assets/maintenance.png" width="38" height="38" alt=""/>
+      <span>Maintenance System</span>
+    </a>
 
-        <li *ngIf="user" class="d-flex nav-item dropdown" style="color: white">
-          <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownMenuLink2" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <img src="https://www.svgrepo.com/show/527961/user.svg"
-                 class="rounded-circle m-2"
-                 height="20"
-                 alt="Portrait of a Woman"
-                 loading="lazy"
-            />
-            welcome , {{ user.fullname }}
-          </a>
-          <ul class="dropdown-menu" aria-labelledby="navbarDropdownMenuLink2">
-            <li><a class="dropdown-item" routerLink="user-edit-form">Setting</a></li>
-            <li><a class="dropdown-item" style="cursor: pointer" (click)="logout()">Logout</a></li>
-          </ul>
-        </li>
-      </div>
-    </div>
-  </nav>
-  <!-- Navbar -->
+    <!-- There is nowhere to go before logging in -->
+    <ng-container *ngIf="user">
+      <button
+        #menuToggle
+        class="menu-toggle"
+        type="button"
+        (click)="openMobileMenu()"
+        [attr.aria-expanded]="mobileMenuOpen"
+        aria-controls="site-navigation"
+      >
+        <ms-icon name="menu"></ms-icon>Menu
+      </button>
 
-  <!-- Background image -->
-  <div
-    class="p-5 text-center bg-image"
-    style="
-      background-position: center;
-      background-repeat: no-repeat;
-      backdrop-filter: none;
-      background-size: cover;
-      height: 350px;">
-    <div class="mask" style="margin-bottom: 90px">
-      <img [src]="'assets/maintenance.png'" width="150" height="150" class="align-text-top"/>
-      <div class="d-flex justify-content-center align-items-center h-100">
-        <div class="text-white">
-          <h1 class="mb-3 text-black mt-4">Maintenance System</h1>
-          <a  [routerLink]="'home'"  data-mdb-ripple-init class="btn btn-outline-secondary  mt-2" role="button" >Invoices Detail history</a>
+      <div *ngIf="mobileMenuOpen" class="menu-backdrop" (click)="closeMobileMenu()" aria-hidden="true"></div>
+
+      <div
+        #navigation
+        id="site-navigation"
+        class="navigation"
+        [class.is-open]="mobileMenuOpen"
+        [attr.role]="mobileMenuOpen ? 'dialog' : null"
+        [attr.aria-modal]="mobileMenuOpen ? 'true' : null"
+        [attr.aria-label]="mobileMenuOpen ? 'Menu' : null"
+      >
+        <div class="drawer-heading">
+          <span>Menu</span>
+          <button class="drawer-close" type="button" (click)="closeMobileMenu()" aria-label="Close menu">
+            <ms-icon name="close"></ms-icon>
+          </button>
         </div>
+
+        <nav class="main-links" aria-label="Main">
+          <a class="nav-entry" routerLink="/home" routerLinkActive="current" ariaCurrentWhenActive="page">
+            <ms-icon name="home"></ms-icon>Home
+          </a>
+          <a class="nav-entry" routerLink="/members" routerLinkActive="current" ariaCurrentWhenActive="page">
+            <ms-icon name="users"></ms-icon>Members
+          </a>
+          <a class="nav-entry" routerLink="/companies" routerLinkActive="current" ariaCurrentWhenActive="page">
+            <ms-icon name="building"></ms-icon>Companies
+          </a>
+          <a class="nav-entry" routerLink="/invoices" routerLinkActive="current" ariaCurrentWhenActive="page">
+            <ms-icon name="invoice"></ms-icon>Invoices
+          </a>
+          <div class="dropdown-area">
+            <button
+              class="nav-entry"
+              type="button"
+              (click)="toggle('create')"
+              [attr.aria-expanded]="openDropdown === 'create'"
+              aria-controls="create-menu"
+            >
+              <ms-icon name="plus"></ms-icon><span class="entry-label">Create</span>
+              <ms-icon class="chevron" name="chevron"></ms-icon>
+            </button>
+            <div *ngIf="openDropdown === 'create'" id="create-menu" class="submenu">
+              <a class="nav-entry" routerLink="/members" [queryParams]="{form: 'new'}">New member</a>
+              <a class="nav-entry" routerLink="/company-form">New company</a>
+              <a class="nav-entry" routerLink="/invoice-form">New invoice</a>
+            </div>
+          </div>
+        </nav>
+
+        <nav class="account-links" aria-label="Account">
+          <div class="dropdown-area">
+            <button
+              class="nav-entry"
+              type="button"
+              (click)="toggle('account')"
+              [attr.aria-expanded]="openDropdown === 'account'"
+              aria-controls="account-menu"
+            >
+              <ms-icon name="user"></ms-icon>
+              <span class="entry-label account-name">{{ user.fullname }}</span>
+              <ms-icon class="chevron" name="chevron"></ms-icon>
+            </button>
+            <div *ngIf="openDropdown === 'account'" id="account-menu" class="submenu align-end">
+              <p class="account-info">
+                Administrator
+                <span *ngIf="tokenExpiry">Session ends {{ tokenExpiry * 1000 | date: 'd MMM y, HH:mm' }}</span>
+              </p>
+              <a class="nav-entry" routerLink="/user-edit-form">Account settings</a>
+              <button class="nav-entry logout" type="button" (click)="logout()">
+                <ms-icon name="logout"></ms-icon>Log out
+              </button>
+            </div>
+          </div>
+        </nav>
       </div>
-    </div>
+    </ng-container>
   </div>
-  <!-- Background image -->
 </header>

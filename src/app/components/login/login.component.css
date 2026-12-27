@@ -1,8 +1,67 @@
-.btn {
-  transition: .3s ;
-
+.login {
+  max-width: 440px;
+  margin: auto;
+  padding: 56px 24px 0;
 }
-.btn:hover{
-  transition:ease-in-out .1s;
-  font-size: 15px;
+
+form {
+  margin-top: 28px;
+}
+
+.password {
+  position: relative;
+}
+
+.password input {
+  padding-right: 76px;
+}
+
+.password button {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 64px;
+  height: 44px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: inherit;
+  font-weight: 600;
+}
+
+.password button:hover {
+  background: var(--ms-tint);
+}
+
+.failure {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #fbf0ed;
+  color: #8c3f2f;
+  font-weight: 600;
+}
+
+.failure ms-icon {
+  margin-top: 3px;
+}
+
+.submit, .submit:hover {
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 4px;
+  background: var(--ms-ink);
+  color: #fff;
+  font-weight: 600;
+}
+
+.submit:disabled {
+  opacity: .6;
+}
+
+@media (max-width: 640px) {
+  .login { padding: 28px 16px 0; }
 }

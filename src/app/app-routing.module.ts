@@ -5,29 +5,29 @@ import {LoginComponent} from "./components/login/login.component";
 import {MembersComponent} from "./components/members/members.component";
 import {CompaniesComponent} from "./components/companies/companies.component";
 import {InvoicesComponent} from "./components/invoices/invoices.component";
-import {MemberEditComponent} from "./components/member-edit/member-edit.component";
 import {CompanyEditComponent} from "./components/company-edit/company-edit.component";
-import {MemberAddComponent} from "./components/member-add/member-add.component";
 import {CompanyAddComponent} from "./components/company-add/company-add.component";
-import {InvoiceDetailComponent} from "./components/invoice-detail/invoice-detail.component";
 import {UserEditComponent} from "./components/user-edit/user-edit.component";
 import {InvoiceAndInvoiceDetailAddComponent} from "./components/invoice-and-invoice-detail-add/invoice-and-invoice-detail-add.component";
-import {SignInComponent} from "./components/sign-in/sign-in.component";
+import {adminGuard, loginGuard} from "./auth/auth.guard";
 
 const routes: Routes = [
-  {path: 'home', component: ProblemAndInvoiceDetailsComponent},
-  {path: 'login', component: LoginComponent},
-  {path: 'sign-in', component: SignInComponent},
-  {path: 'members', component: MembersComponent},
-  {path: 'member-form', component: MemberAddComponent},
-  {path: 'company-form', component: CompanyAddComponent},
-  {path: 'invoice-form', component: InvoiceAndInvoiceDetailAddComponent},
-  {path: 'members/edit', component: MemberEditComponent},
-  {path: 'home/invoice-detail', component: InvoiceDetailComponent},
-  {path: 'companies', component: CompaniesComponent},
-  {path: 'companies/edit', component: CompanyEditComponent},
-  {path: 'invoices', component: InvoicesComponent},
-  {path: 'user-edit-form', component: UserEditComponent},
+  {path: '', redirectTo: 'login', pathMatch: 'full'},
+  {path: 'login', component: LoginComponent, canActivate: [loginGuard]},
+  // Every page in here needs a logged in admin
+  {
+    path: '', canActivateChild: [adminGuard], children: [
+      {path: 'home', component: ProblemAndInvoiceDetailsComponent},
+      {path: 'members', component: MembersComponent},
+      {path: 'company-form', component: CompanyAddComponent},
+      {path: 'invoice-form', component: InvoiceAndInvoiceDetailAddComponent},
+      {path: 'companies', component: CompaniesComponent},
+      {path: 'companies/edit', component: CompanyEditComponent},
+      {path: 'invoices', component: InvoicesComponent},
+      {path: 'user-edit-form', component: UserEditComponent},
+    ]
+  },
+  {path: '**', redirectTo: 'login'},
 ];
 
 @NgModule({

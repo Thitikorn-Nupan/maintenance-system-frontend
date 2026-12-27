@@ -2,3 +2,13 @@
   font-family: "Goudy Stout"s;
   font-weight: bold;
 }
+
+/* Shared look of the rebuilt screens (menubar, footer, home) */
+:root {
+  --ms-font: "Segoe UI", "Noto Sans Thai", "Leelawadee UI", Roboto, Arial, sans-serif;
+  --ms-ink: #243d35;
+  --ms-muted: #5f6f66;
+  --ms-line: #dce3dc;
+  --ms-tint: #f1f5ee;
+  --ms-focus: #ad7f45;
+}

@@ -1,0 +1,21 @@
+<dialog
+  #dialog
+  aria-labelledby="dialog-heading"
+  (close)="closed.emit()"
+  (cancel)="onCancel($event)"
+  (keydown.escape)="onCancel($event)"
+  (mousedown)="onMousedown($event)"
+>
+  <div class="sheet">
+    <header>
+      <span class="type-icon"><ms-icon [name]="icon" [ngClass]="icon"></ms-icon></span>
+      <div class="title">
+        <h2 #title id="dialog-heading" tabindex="-1" autofocus>{{ heading }}</h2>
+        <p>{{ subheading }}</p>
+      </div>
+      <button class="close" type="button" aria-label="Close" (click)="leave.emit()"><ms-icon name="close"></ms-icon></button>
+    </header>
+    <ng-content></ng-content>
+  </div>
+  <ms-alerts></ms-alerts>
+</dialog>

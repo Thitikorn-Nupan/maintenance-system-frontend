@@ -1,8 +1,39 @@
-.btn {
-  transition: .3s ;
-
+.details {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 20px 32px;
+  padding: 16px 0;
+  border-top: 1px solid var(--ms-line);
+  overflow-wrap: anywhere;
 }
-.btn:hover{
-  transition:ease-in-out .1s;
+
+:host .details h3 {
+  margin: 0 0 4px;
+  color: var(--ms-muted);
   font-size: 15px;
+}
+
+.details p {
+  margin: 0;
+}
+
+.details .description {
+  margin-top: 8px;
+  white-space: pre-line;
+}
+
+.phone {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: inherit;
+}
+
+.record-body .record-actions {
+  padding-bottom: 8px;
+}
+
+@media (max-width: 640px) {
+  .details { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 }

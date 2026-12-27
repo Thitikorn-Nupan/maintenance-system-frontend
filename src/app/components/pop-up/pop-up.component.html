@@ -1,9 +1,9 @@
 <ng-container *ngIf="visible">
-  <div class="modal d-block bg-opacity-50 bg-secondary" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel"  aria-hidden="true">
-    <div class="modal-dialog" style="margin-top: 550px;">
+  <div class="modal d-block bg-opacity-50 bg-secondary" role="dialog" aria-modal="true" [attr.aria-label]="headerTitle">
+    <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title" id="exampleModalLabel">
+          <h5 class="modal-title">
             <ng-container *ngIf="iconMode === 'WARN'">
               <i class="fa-solid fa-triangle-exclamation m-lg-2" style="color: #FFD43B;"></i>
             </ng-container>
@@ -11,7 +11,7 @@
               <i class="fa-solid fa-bug" style="color: #d40237;"></i>
             </ng-container>
             <ng-container *ngIf="iconMode === 'CONFIRM'">
-              <i class="fa-solid fa-circle-check" style="color: #63E6BE;"></i>
+              <i class="fa-solid fa-circle-question" style="color: #946200;"></i>
             </ng-container>
             <ng-container *ngIf="iconMode === 'SUCCESS'">
               <i class="fa-solid fa-circle-check" style="color: #63E6BE;"></i>
@@ -24,7 +24,8 @@
           {{body}}
         </div>
         <div class="modal-footer">
-          <button (click)="getOkEvent()" type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ok</button>
+          <button *ngIf="iconMode === 'CONFIRM'" (click)="getCloseEvent()" type="button" class="cancel">Cancel</button>
+          <button (click)="getOkEvent()" type="button" class="ok">{{ okLabel }}</button>
         </div>
       </div>
     </div>

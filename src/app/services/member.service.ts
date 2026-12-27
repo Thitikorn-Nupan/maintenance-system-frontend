@@ -3,6 +3,7 @@ import {HttpClient} from "@angular/common/http";
 import {Observable} from "rxjs";
 import {Member} from "../entities/member";
 import {environment} from "../../environments/environment.development";
+import {alertOn} from "../alerts/alert.interceptor";
 import {WebStorageService} from "./web-storage.service";
 import {JwtResponse} from "../entities/register/jwt-response";
 
@@ -35,7 +36,7 @@ export class MemberService {
   }
 
   public editMember(member : Member): Observable<Boolean> {
-    return this.http.put<Boolean>(`${this.baseUrl}/updateOne`,member,{headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
+    return this.http.put<Boolean>(`${this.baseUrl}/updateOne`,member,{context: alertOn(`Changes to ${member.fullname} saved`, 'Changes not saved'), headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
   }
 
   public removeMember(mid : number): Observable<Boolean> {

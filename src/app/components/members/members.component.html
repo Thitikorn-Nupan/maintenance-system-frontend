@@ -1,38 +1,76 @@
-<ng-container *ngIf="members">
-  <div  class="container w-75 mt-4"  style="margin: 0 auto; max-width: fit-content ;overflow-y: auto; max-height: 450px">
-    <h3>Members Table</h3>
-    <table class="table table-bordered mt-3">
-      <thead>
-      <tr>
-        <th scope="col">ID</th>
-        <th scope="col">Fullname</th>
-        <th scope="col">Gender</th>
-        <th scope="col">Phone</th>
-        <th scope="col">Birthday</th>
-        <th scope="col">Room</th>
-        <th *ngIf="user?.authorities === 'admin'" scope="col">Option</th>
-      </tr>
-      </thead>
-      <tbody>
-      <tr *ngFor="let member of members">
-        <th scope="row">{{member.mid}}</th>
-        <td>{{member.fullname}}</td>
-        <td>{{member.gender}}</td>
-        <td>{{member.mPhone}}</td>
-        <td>{{member.birthday | date : 'mediumDate'}}</td>
-        <td>{{member.roomNumber}}</td>
-        <td *ngIf="user?.authorities === 'admin'">
-          <div class="btn-group">
-            <a [routerLink]="'edit'" class="btn btn-warning"  [queryParams]="{mid : member.mid}">Edit</a>
-            <button class="btn btn-danger" (click)="onDeleteClicked(member.mid)">Delete</button>
-          </div>
-        </td>
-      </tr>
-      </tbody>
-    </table>
-  </div>
-</ng-container>
+<main class="page">
+  <h1>Members</h1>
+  <p class="intro">People living in the dormitory, with their room and contact number.</p>
 
+  <div *ngIf="!members && !visible" class="message" role="status">
+    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading members…
+  </div>
+
+  <ng-container *ngIf="members">
+    <div class="filters">
+      <label class="search">
+        <ms-icon name="search"></ms-icon>
+        <span class="visually-hidden">Search members</span>
+        <input type="search" placeholder="Name, room or phone" [(ngModel)]="searchText"/>
+      </label>
+      <button *ngIf="user?.authorities === 'admin'" class="action" type="button" (click)="openForm(null)">
+        <ms-icon name="plus"></ms-icon>New member
+      </button>
+    </div>
+
+    <p class="result-count" role="status">{{ visibleMembers.length }} {{ visibleMembers.length === 1 ? 'member' : 'members' }}</p>
+
+    <div *ngIf="!visibleMembers.length" class="message">
+      <p>{{ members.length ? 'No member matches this search.' : 'No members have been added yet.' }}</p>
+      <button *ngIf="members.length" class="action" type="button" (click)="searchText = ''">Clear search</button>
+    </div>
+
+    <ul *ngIf="visibleMembers.length" class="records">
+      <li *ngFor="let member of visibleMembers; trackBy: memberId" class="record record-row">
+        <span class="record-icon"><ms-icon name="user"></ms-icon></span>
+        <div class="record-heading">
+          <h2 class="record-name">{{ member.fullname }}</h2>
+          <div class="record-tags">
+            <span *ngIf="member.roomNumber" class="fact"><ms-icon name="door"></ms-icon>Room {{ member.roomNumber }}</span>
+            <span *ngIf="member.gender" class="fact"><ms-icon name="user"></ms-icon>{{ member.gender | titlecase }}</span>
+            <span *ngIf="member.birthday" class="fact"><ms-icon name="cake"></ms-icon>{{ member.birthday | date: 'd MMM y' }}</span>
+            <span>ID {{ member.mid }}</span>
+          </div>
+        </div>
+        <div class="record-actions">
+          <a *ngIf="member.mPhone" class="action" [href]="'tel:' + member.mPhone">
+            <ms-icon name="phone"></ms-icon>{{ member.mPhone }}
+          </a>
+          <ng-container *ngIf="user?.authorities === 'admin'">
+            <button class="action" type="button" (click)="openForm(member)" [attr.aria-label]="'Edit ' + member.fullname">
+              <ms-icon name="edit"></ms-icon>Edit
+            </button>
+            <button class="action danger" type="button" (click)="memberToDelete = member" [attr.aria-label]="'Delete ' + member.fullname">
+              <ms-icon name="trash"></ms-icon>Delete
+            </button>
+          </ng-container>
+        </div>
+      </li>
+    </ul>
+  </ng-container>
+</main>
+
+<ms-member-dialog
+  *ngIf="formOpen"
+  [member]="editedMember"
+  (saved)="loadMembers()"
+  (closed)="closeForm()"
+></ms-member-dialog>
+
+<pop-up
+  [visible]="memberToDelete !== null"
+  headerTitle="Delete this member?"
+  iconMode="CONFIRM"
+  [body]="(memberToDelete?.fullname ?? '') + ' and every maintenance job and invoice recorded for them will be deleted. This cannot be undone.'"
+  okLabel="Delete"
+  (closeEvent)="memberToDelete = null"
+  (okEvent)="confirmDelete()">
+</pop-up>
 
 <pop-up
   [visible]="visible"

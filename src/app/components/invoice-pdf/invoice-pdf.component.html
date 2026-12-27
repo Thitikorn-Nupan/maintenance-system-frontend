@@ -1,0 +1,19 @@
+<div class="body" tabindex="0" role="region" aria-label="PDF preview">
+  <p *ngIf="state === 'loading'" role="status">
+    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Preparing the PDF…
+  </p>
+  <p *ngIf="state === 'no-preview'" role="alert">This browser cannot show the preview. You can still download the PDF.</p>
+  <div *ngIf="state === 'failed'" role="alert">
+    <p>The PDF could not be created. Check your connection and try again.</p>
+    <div class="buttons">
+      <button class="action" type="button" (click)="load()">Try again</button>
+    </div>
+  </div>
+  <div #pages class="pages"></div>
+</div>
+
+<footer>
+  <button class="action" type="button" (click)="back.emit()">Back</button>
+  <button *ngIf="canPrint" class="action" type="button" [disabled]="!file || printing" (click)="print()"><ms-icon name="print"></ms-icon>Print</button>
+  <button class="action primary" type="button" [disabled]="!file" (click)="download()"><ms-icon name="download"></ms-icon>Download</button>
+</footer>

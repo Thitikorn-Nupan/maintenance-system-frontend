@@ -4,16 +4,19 @@ import {Router} from "@angular/router";
 import {CompanyService} from "../../services/company.service";
 import {User} from "../../entities/user";
 import {WebStorageService} from "../../services/web-storage.service";
+import {matchesSearch} from "../../utils/matches-search";
 
 @Component({
   selector: 'app-companies',
   templateUrl: './companies.component.html',
-  styleUrl: './companies.component.css'
+  styleUrls: ['../../styles/page.css', '../../styles/records.css']
 })
 export class CompaniesComponent implements OnInit {
 
   protected declare user : User | null
-  protected declare companies : Company[];
+  protected declare companies : Company[]
+  protected searchText : string = ''
+  protected companyToDelete : Company | null = null
 
   // ** Popup
   protected iconMode : 'WARN' | 'ERROR' | 'SUCCESS' = 'WARN';
@@ -31,6 +34,7 @@ export class CompaniesComponent implements OnInit {
       this.headerTitle = 'Warning Authentication';
       this.iconMode = 'WARN'
       this.body = 'You are not allow here!'
+      return // the API needs a token, and the popup sends the user to login
     } else {
       this.user = this.webStorageService.getUserFormToken()
     }
@@ -60,6 +64,16 @@ export class CompaniesComponent implements OnInit {
       this.iconMode = 'ERROR'
       this.body = responseError['error']['detail']
     })
+  }
+
+  protected get visibleCompanies() : Company[] {
+    return this.companies.filter(company => matchesSearch(this.searchText, [company.name, company.address, company.cPhone]))
+  }
+
+  protected confirmDelete() : void {
+    const id = this.companyToDelete!.cid
+    this.companyToDelete = null
+    this.onDeleteClicked(id)
   }
 
   protected setCloseEvent() : void {

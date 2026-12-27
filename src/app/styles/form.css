@@ -1,0 +1,79 @@
+/* Fields and messages of the forms shown inside ms-dialog */
+.context {
+  margin-bottom: 20px;
+  color: var(--ms-muted);
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field input, .field textarea {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border: 1px solid #87958c;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+}
+
+.field textarea {
+  min-height: 140px;
+  resize: vertical;
+  field-sizing: content;
+}
+
+.field [aria-invalid="true"] {
+  border-color: #a8402c;
+}
+
+textarea:focus-visible {
+  outline: 3px solid var(--ms-focus);
+  outline-offset: 2px;
+}
+
+.money {
+  position: relative;
+}
+
+.money span {
+  position: absolute;
+  top: 11px;
+  left: 14px;
+  color: var(--ms-muted);
+}
+
+.money input {
+  padding-left: 34px;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+}
+
+.error {
+  min-height: 24px;
+  margin: 2px 0 8px;
+  color: #a8402c;
+  font-size: 15px;
+}
+
+.question {
+  flex: 1 1 auto;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .question { flex-basis: 100%; }
+}
+
+@media (max-width: 400px) {
+  .pair { grid-template-columns: minmax(0, 1fr); }
+}

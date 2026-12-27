@@ -1,0 +1,29 @@
+:host {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.body {
+  min-height: 60dvh;
+  background: #e9eee6;
+}
+
+.pages {
+  display: grid;
+  gap: 16px;
+}
+
+/* The canvases are added by code, so they do not carry this component's style scope */
+.pages ::ng-deep canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fff;
+  box-shadow: 0 1px 6px #14291e33;
+}
+
+@media (max-width: 640px) {
+  .body { min-height: 0; padding: 12px; }
+}

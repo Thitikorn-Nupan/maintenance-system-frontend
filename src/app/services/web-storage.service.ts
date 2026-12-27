@@ -35,6 +35,15 @@ export class WebStorageService {
     }
   }
 
+  /** Whether an admin is logged in with a session that has not ended yet */
+  public hasAdminSession(): boolean {
+    try {
+      return this.getUserFormToken()?.authorities === 'admin' && this.getTokenExpiry()! * 1000 > Date.now()
+    } catch { // not a readable token
+      return false
+    }
+  }
+
   public getLocal(key: string): any {
     const itemStorage = localStorage.getItem(key);
     try {
@@ -69,8 +78,9 @@ export class WebStorageService {
     sessionStorage.setItem(key, JSON.stringify(value));
   }
 
+  /** Logs out and returns to the login form */
   public clearSession() {
     sessionStorage.clear();
-    window.location.reload();
+    window.location.assign('login');
   }
 }

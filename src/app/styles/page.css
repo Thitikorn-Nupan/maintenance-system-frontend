@@ -1,0 +1,156 @@
+/* Page frame, filters, search and buttons shared by the list pages */
+:host {
+  display: block;
+  font: 400 16px/1.6 var(--ms-font);
+  color: var(--ms-ink);
+}
+
+:host * {
+  font-family: inherit;
+  font-weight: inherit;
+}
+
+.page {
+  max-width: 1100px;
+  margin: auto;
+  padding: 48px 24px 0;
+}
+
+:host h1 {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.02em;
+}
+
+.intro {
+  max-width: 60ch;
+  margin: 12px 0 0;
+  color: var(--ms-muted);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 32px 0 16px;
+}
+
+.types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.type {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--ms-line);
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font-size: 15px;
+}
+
+.type:hover {
+  background: var(--ms-tint);
+}
+
+.type[aria-pressed="true"] {
+  border-color: var(--ms-ink);
+  background: var(--ms-ink);
+  color: #fff;
+}
+
+.count {
+  opacity: .75;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One colour per type of work, shared by the filters and the list */
+.bricks { color: #a5482f; }
+.bolt { color: #946200; }
+.beam { color: #47698a; }
+.paint { color: #7a4f9a; }
+.wood { color: #80562f; }
+.type[aria-pressed="true"] ms-icon { color: inherit; }
+
+.search {
+  position: relative;
+  flex: 1 1 240px;
+}
+
+.search ms-icon {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  color: var(--ms-muted);
+  pointer-events: none;
+}
+
+.search input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px 8px 40px;
+  border: 1px solid #87958c;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+}
+
+.search input::placeholder {
+  color: var(--ms-muted);
+}
+
+.result-count {
+  margin: 0 0 8px;
+  color: var(--ms-muted);
+}
+
+.message {
+  margin-top: 32px;
+  padding: 32px 0;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--ms-ink);
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  text-decoration: none;
+}
+
+.action:hover {
+  background: var(--ms-tint);
+}
+
+.danger {
+  border-color: #b9796c;
+  color: #8c3f2f;
+}
+
+.danger:hover {
+  background: #fbf0ed;
+}
+
+a:focus-visible, button:focus-visible, input:focus-visible {
+  outline: 3px solid var(--ms-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .page { padding: 28px 16px 0; }
+  :host h1 { font-size: 28px; }
+  .filters { margin-top: 24px; }
+}

@@ -1,55 +1,122 @@
-<ng-container>
-  <!-- Radio buttons -->
-  <div class="container w-75 mt-4" style="margin: 0 auto; max-width: fit-content">
-    <ng-container *ngFor="let problem of problems; let i = index">
-      <div (change)="onProblemClick(problem.pid)" class="form-check form-check-inline">
-        <!-- First cause -->
-        <input
-                checked
-                *ngIf="i === 0;
-                else unChecked"
-                class="form-check-input" type="radio" name="problem"  [value]="problem.pid" style="cursor: pointer">
-        <ng-template #unChecked>
-          <input class="form-check-input" type="radio" name="problem" [value]="problem.pid" style="cursor: pointer">
-        </ng-template>
-        <label class="form-check-label" >{{ problem.type }}</label>
+<main class="page">
+  <h1>Maintenance history</h1>
+  <p class="intro">Companies that have worked on the dormitory. Open a company to see its contact details and every job it has done.</p>
+
+  <div *ngIf="state === 'loading'" class="message" role="status">
+    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading maintenance history…
+  </div>
+
+  <div *ngIf="state === 'error'" class="message" role="alert">
+    <p>The maintenance history could not be loaded. Check your connection and try again.</p>
+    <button class="action" type="button" (click)="loadJobs()">Try again</button>
+  </div>
+
+  <ng-container *ngIf="state === 'ready'">
+    <div class="filters">
+      <div class="types" role="group" aria-label="Type of work">
+        <button type="button" class="type" [attr.aria-pressed]="selectedPid === null" (click)="selectProblem(null)">
+          <ms-icon name="grid"></ms-icon>All <span class="count">{{ totalJobs }}</span>
+        </button>
+        <button
+          *ngFor="let problem of problems"
+          type="button"
+          class="type"
+          [attr.aria-pressed]="selectedPid === problem.pid"
+          (click)="selectProblem(problem.pid)"
+        >
+          <ms-icon [name]="typeIcon(problem.type)" [ngClass]="typeIcon(problem.type)"></ms-icon>{{ problem.type }} <span class="count">{{ problem.invoicesDetail.length }}</span>
+        </button>
       </div>
-    </ng-container>
-  </div>
-  <div *ngIf="!enableInvoicesDetailTable" class="d-flex justify-content-center mt-5">
-    <div class="spinner-border" role="status">
-      <span class="visually-hidden">Loading...</span>
+      <label class="search">
+        <ms-icon name="search"></ms-icon>
+        <span class="visually-hidden">Search companies</span>
+        <input
+          type="search"
+          placeholder="Company, address or phone"
+          [(ngModel)]="searchText"
+          (ngModelChange)="updateCompanies()"
+        />
+      </label>
     </div>
-  </div>
-  <div *ngIf="enableInvoicesDetailTable" class="container w-75 mt-4" style="margin: 0 auto; max-width: fit-content; overflow-y: auto; max-height: 450px">
-    <h3>Invoices Detail History Table</h3>
-    <table class="table table-bordered mt-3">
-      <thead>
-      <tr>
-        <th scope="col">ID</th>
-        <th scope="col">Date Start</th>
-        <th scope="col">Date End</th>
-        <th scope="col">Company</th>
-        <th scope="col">Address</th>
-        <th scope="col">Phone</th>
-        <th *ngIf="user?.authorities === 'admin'" scope="col">Option</th>
-      </tr>
-      </thead>
-      <tbody>
-      <ng-container *ngFor="let invoiceDetail of problemAndInvoiceDetails?.invoicesDetail">
-        <tr>
-          <th scope="row">{{ invoiceDetail.ivId }}</th>
-          <td>{{ invoiceDetail.dateStart | date : 'mediumDate' }}</td>
-          <td>{{ invoiceDetail.dateEnd | date : 'mediumDate' }}</td>
-          <td>{{ invoiceDetail.company.name }}</td>
-          <td>{{ invoiceDetail.company.address }}</td>
-          <td>{{ invoiceDetail.company.cPhone }}</td>
-          <td *ngIf="user?.authorities === 'admin'">
-            <a  [routerLink]="'invoice-detail'" class="btn btn-outline-secondary" [queryParams]="{ivId : invoiceDetail.ivId}">Read More</a>
-          </td>
-        </tr>
-      </ng-container>
-      </tbody>
-    </table>
-  </div>
-</ng-container>
+
+    <p class="visually-hidden" role="status">{{ companies.length }} companies shown</p>
+
+    <div *ngIf="!companies.length" class="message">
+      <p>{{ totalJobs ? 'No company matches these filters.' : 'No maintenance jobs have been recorded yet.' }}</p>
+      <button *ngIf="totalJobs" class="action" type="button" (click)="clearFilters()">Clear filters</button>
+    </div>
+
+    <ul *ngIf="companies.length" class="records">
+      <li *ngFor="let entry of companies; trackBy: companyId" class="record">
+        <h2>
+          <button
+            class="record-toggle"
+            type="button"
+            (click)="toggleCompany(entry.company.cid)"
+            [attr.aria-expanded]="openedCompanies.has(entry.company.cid)"
+            [attr.aria-controls]="'company-' + entry.company.cid"
+          >
+            <span class="record-icon"><ms-icon name="building"></ms-icon></span>
+            <span class="record-heading">
+              <span class="record-name">{{ entry.company.name }}</span>
+              <span class="record-tags">
+                <span *ngFor="let type of entry.types" class="fact">
+                  <ms-icon [name]="typeIcon(type)" [ngClass]="typeIcon(type)"></ms-icon>{{ type }}
+                </span>
+              </span>
+            </span>
+            <span class="record-facts">
+              <span class="fact fact-strong"><ms-icon name="clipboard"></ms-icon>{{ entry.jobs.length }} {{ entry.jobs.length === 1 ? 'job' : 'jobs' }}</span>
+              <span *ngIf="entry.jobs[0].detail.dateStart" class="fact"><ms-icon name="calendar"></ms-icon>Latest {{ entry.jobs[0].detail.dateStart | date: 'd MMM y' }}</span>
+              <span *ngIf="entry.totalCost !== null" class="fact"><ms-icon name="coins"></ms-icon>Total ฿{{ entry.totalCost | number }}</span>
+            </span>
+            <ms-icon class="chevron" name="chevron"></ms-icon>
+          </button>
+        </h2>
+
+        <div *ngIf="openedCompanies.has(entry.company.cid)" class="record-body" [id]="'company-' + entry.company.cid">
+          <div class="contact">
+            <a *ngIf="entry.company.cPhone" class="action" [href]="'tel:' + entry.company.cPhone">
+              <ms-icon name="phone"></ms-icon>{{ entry.company.cPhone }}
+            </a>
+            <span *ngIf="entry.company.address" class="address">
+              <ms-icon name="pin"></ms-icon>{{ entry.company.address }}
+            </span>
+          </div>
+
+          <ul class="jobs">
+            <li *ngFor="let job of entry.jobs; trackBy: jobId" class="job">
+              <div class="job-main">
+                <h3><ms-icon [name]="typeIcon(job.type)" [ngClass]="typeIcon(job.type)"></ms-icon>{{ job.type }} <span *ngIf="job.ongoing" class="ongoing">Ongoing</span></h3>
+                <p>
+                  {{ job.detail.dateStart ? (job.detail.dateStart | date: 'd MMM y') : 'Start date not set' }}
+                  – {{ job.detail.dateEnd ? (job.detail.dateEnd | date: 'd MMM y') : 'end date not set' }}
+                  <span *ngIf="job.days">({{ job.days }} {{ job.days === 1 ? 'day' : 'days' }})</span>
+                </p>
+                <p *ngIf="job.detail.description" class="description">{{ job.detail.description.trim() }}</p>
+              </div>
+              <div class="job-side">
+                <strong *ngIf="job.detail.cost != null">฿{{ job.detail.cost | number }}</strong>
+                <span>Job ID {{ job.detail.ivId }}</span>
+                <button
+                  *ngIf="user?.authorities === 'admin'"
+                  class="action job-open"
+                  type="button"
+                  (click)="openedInvoiceId = job.detail.ivId"
+                  [attr.aria-label]="'View invoice for job ' + job.detail.ivId"
+                ><ms-icon name="invoice"></ms-icon>View invoice</button>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </li>
+    </ul>
+  </ng-container>
+</main>
+
+<ms-invoice-dialog
+  *ngIf="openedInvoiceId !== null"
+  [ivId]="openedInvoiceId"
+  (saved)="loadJobs()"
+  (closed)="openedInvoiceId = null"
+></ms-invoice-dialog>

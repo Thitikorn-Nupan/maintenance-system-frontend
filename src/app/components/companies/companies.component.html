@@ -1,34 +1,67 @@
-<ng-container *ngIf="companies">
-  <div  class="container w-75 mt-4" style="margin: 0 auto; max-width: fit-content ;overflow-y: auto; max-height: 450px"  >
-    <h3>Companies Table</h3>
-    <table class="table table-bordered mt-3" >
-      <thead>
-      <tr >
-        <th scope="col">ID</th>
-        <th scope="col">Name</th>
-        <th scope="col">Address</th>
-        <th scope="col">Phone</th>
-        <th *ngIf="user?.authorities === 'admin'" scope="col">Option</th>
-      </tr>
-      </thead>
-      <tbody>
-      <tr *ngFor="let company of companies">
-        <th scope="row">{{company.cid}}</th>
-        <td>{{company.name}}</td>
-        <td>{{company.address}}</td>
-        <td>{{company.cPhone}}</td>
-        <td *ngIf="user?.authorities === 'admin'">
-          <div class="btn-group">
-            <a  [routerLink]="'edit'" class="btn btn-warning" [queryParams]="{cid : company.cid}">Edit</a>
-            <button class="btn btn-danger" (click)="onDeleteClicked(company.cid)">Delete</button>
-          </div>
-        </td>
-      </tr>
-      </tbody>
-    </table>
-  </div>
-</ng-container>
+<main class="page">
+  <h1>Companies</h1>
+  <p class="intro">Service companies that can be called in for maintenance work.</p>
 
+  <div *ngIf="!companies && !visible" class="message" role="status">
+    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading companies…
+  </div>
+
+  <ng-container *ngIf="companies">
+    <div class="filters">
+      <label class="search">
+        <ms-icon name="search"></ms-icon>
+        <span class="visually-hidden">Search companies</span>
+        <input type="search" placeholder="Name, address or phone" [(ngModel)]="searchText"/>
+      </label>
+      <a *ngIf="user?.authorities === 'admin'" class="action" routerLink="/company-form">
+        <ms-icon name="plus"></ms-icon>New company
+      </a>
+    </div>
+
+    <p class="result-count" role="status">{{ visibleCompanies.length }} {{ visibleCompanies.length === 1 ? 'company' : 'companies' }}</p>
+
+    <div *ngIf="!visibleCompanies.length" class="message">
+      <p>{{ companies.length ? 'No company matches this search.' : 'No companies have been added yet.' }}</p>
+      <button *ngIf="companies.length" class="action" type="button" (click)="searchText = ''">Clear search</button>
+    </div>
+
+    <ul *ngIf="visibleCompanies.length" class="records">
+      <li *ngFor="let company of visibleCompanies" class="record record-row">
+        <span class="record-icon"><ms-icon name="building"></ms-icon></span>
+        <div class="record-heading">
+          <h2 class="record-name">{{ company.name }}</h2>
+          <div class="record-tags">
+            <span *ngIf="company.address" class="fact"><ms-icon name="pin"></ms-icon>{{ company.address }}</span>
+            <span>ID {{ company.cid }}</span>
+          </div>
+        </div>
+        <div class="record-actions">
+          <a *ngIf="company.cPhone" class="action" [href]="'tel:' + company.cPhone">
+            <ms-icon name="phone"></ms-icon>{{ company.cPhone }}
+          </a>
+          <ng-container *ngIf="user?.authorities === 'admin'">
+            <a class="action" routerLink="/companies/edit" [queryParams]="{cid: company.cid}" [attr.aria-label]="'Edit ' + company.name">
+              <ms-icon name="edit"></ms-icon>Edit
+            </a>
+            <button class="action danger" type="button" (click)="companyToDelete = company" [attr.aria-label]="'Delete ' + company.name">
+              <ms-icon name="trash"></ms-icon>Delete
+            </button>
+          </ng-container>
+        </div>
+      </li>
+    </ul>
+  </ng-container>
+</main>
+
+<pop-up
+  [visible]="companyToDelete !== null"
+  headerTitle="Delete this company?"
+  iconMode="CONFIRM"
+  [body]="(companyToDelete?.name ?? '') + ' and every maintenance job it has done will be deleted. This cannot be undone.'"
+  okLabel="Delete"
+  (closeEvent)="companyToDelete = null"
+  (okEvent)="confirmDelete()">
+</pop-up>
 
 <pop-up
   [visible]="visible"

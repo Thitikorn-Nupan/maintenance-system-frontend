@@ -1,0 +1,69 @@
+<ms-dialog
+  icon="user"
+  [heading]="member ? 'Edit member' : 'New member'"
+  [subheading]="member ? member.fullname + ', ID ' + member.mid : 'Add a person living in the dormitory'"
+  (leave)="leave()"
+  (closed)="closed.emit()"
+>
+  <div class="body">
+    <form id="member-form" [formGroup]="form" (ngSubmit)="save()" autocomplete="off" novalidate>
+      <div class="field">
+        <label for="member-fullname">Full name</label>
+        <input
+          id="member-fullname" type="text" maxlength="100" formControlName="fullname"
+          [attr.aria-invalid]="isWrong('fullname')" aria-describedby="member-fullname-error"
+        />
+        <p id="member-fullname-error" class="error"><ng-container *ngIf="isWrong('fullname')">Enter the full name.</ng-container></p>
+      </div>
+      <div class="pair">
+        <div class="field">
+          <label for="member-room">Room</label>
+          <input
+            id="member-room" type="text" placeholder="7/16" formControlName="roomNumber"
+            [attr.aria-invalid]="isWrong('roomNumber')" aria-describedby="member-room-error"
+          />
+          <p id="member-room-error" class="error"><ng-container *ngIf="isWrong('roomNumber')">{{ form.controls.roomNumber.value.trim() ? 'Use up to 4 characters, for example 7/16.' : 'Enter the room number.' }}</ng-container></p>
+        </div>
+        <div class="field">
+          <label for="member-phone">Phone</label>
+          <input
+            id="member-phone" type="tel" maxlength="12" placeholder="0812345678" formControlName="mPhone"
+            [attr.aria-invalid]="isWrong('mPhone')" aria-describedby="member-phone-error"
+          />
+          <p id="member-phone-error" class="error"><ng-container *ngIf="isWrong('mPhone')">{{ form.controls.mPhone.hasError('taken') ? 'Another member already uses this phone number.' : 'Enter a phone number of 9 or 10 digits.' }}</ng-container></p>
+        </div>
+      </div>
+      <div class="pair">
+        <div class="field">
+          <label for="member-birthday">Birthday</label>
+          <input
+            id="member-birthday" type="date" [max]="today" formControlName="birthday"
+            [attr.aria-invalid]="isWrong('birthday')" aria-describedby="member-birthday-error"
+          />
+          <p id="member-birthday-error" class="error"><ng-container *ngIf="isWrong('birthday')">Choose a birthday that is not in the future.</ng-container></p>
+        </div>
+        <fieldset class="field" aria-describedby="member-gender-error">
+          <legend>Gender</legend>
+          <div class="choices">
+            <label><input type="radio" name="gender" value="male" formControlName="gender"/>Male</label>
+            <label><input type="radio" name="gender" value="female" formControlName="gender"/>Female</label>
+          </div>
+          <p id="member-gender-error" class="error"><ng-container *ngIf="isWrong('gender')">Choose a gender.</ng-container></p>
+        </fieldset>
+      </div>
+    </form>
+  </div>
+
+  <footer>
+    <ng-container *ngIf="!askDiscard; else discard">
+      <p *ngIf="addError" class="question" role="alert">Member not added. {{ addError }}</p>
+      <button class="action" type="button" [disabled]="saving" (click)="leave()">Cancel</button>
+      <button class="action primary" type="submit" form="member-form" [disabled]="saving">{{ saving ? 'Saving…' : member ? 'Save changes' : 'Add member' }}</button>
+    </ng-container>
+    <ng-template #discard>
+      <p class="question" role="alert">Discard your changes?</p>
+      <button class="action" type="button" (click)="askDiscard = false">Keep editing</button>
+      <button class="action danger" type="button" (click)="closeNow()">Discard</button>
+    </ng-template>
+  </footer>
+</ms-dialog>

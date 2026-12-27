@@ -1,0 +1,8 @@
+<div *ngFor="let alert of alerts()" class="alert-bar" [ngClass]="alert.type" [attr.role]="alert.type === 'error' ? 'alert' : 'status'">
+  <ms-icon [name]="alert.type === 'error' ? 'warning' : 'check'"></ms-icon>
+  <div class="text">
+    <strong>{{ alert.title }}</strong>
+    <p *ngIf="alert.detail">{{ alert.detail }}</p>
+  </div>
+  <button type="button" aria-label="Close alert" (click)="alertService.dismiss()"><ms-icon name="close"></ms-icon></button>
+</div>

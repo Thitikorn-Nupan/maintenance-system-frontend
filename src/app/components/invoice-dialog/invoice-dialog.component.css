@@ -1,0 +1,71 @@
+.muted {
+  color: var(--ms-muted);
+}
+
+:host h3 {
+  margin: 0 0 4px;
+  color: var(--ms-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.summary, .people {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 32px;
+}
+
+.summary {
+  margin-bottom: 24px;
+}
+
+.cost {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary .muted {
+  display: block;
+}
+
+.lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lines li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ms-line);
+}
+
+.people {
+  margin-top: 24px;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.with-icon {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.with-icon ms-icon {
+  margin-top: 3px;
+}
+
+.phone {
+  width: fit-content;
+  min-height: 44px;
+  padding-top: 8px;
+  color: inherit;
+}
+
+@media (max-width: 640px) {
+  .people { grid-template-columns: minmax(0, 1fr); }
+}

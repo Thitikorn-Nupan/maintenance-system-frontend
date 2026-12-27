@@ -1,0 +1,134 @@
+<ms-dialog
+  [icon]="detail ? typeIcon(detail.problem.type) : 'invoice'"
+  [heading]="mode === 'edit' ? 'Edit invoice' : mode === 'pdf' ? 'Invoice PDF' : 'Invoice'"
+  [subheading]="detail ? detail.problem.type + ', job ID ' + ivId : 'Job ID ' + ivId"
+  (leave)="leave('close')"
+  (closed)="closed.emit()"
+>
+  <ms-invoice-pdf *ngIf="mode === 'pdf'" [ivId]="ivId" (back)="showMode('view')"></ms-invoice-pdf>
+
+  <div *ngIf="mode !== 'pdf'" class="body">
+    <p *ngIf="!detail && !loadFailed" role="status">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading invoice…
+    </p>
+
+    <div *ngIf="loadFailed" role="alert">
+      <p>This invoice could not be loaded. Your session may have expired.</p>
+      <div class="buttons">
+        <button class="action" type="button" (click)="load()">Try again</button>
+        <button class="action" type="button" (click)="logInAgain()">Log in again</button>
+      </div>
+    </div>
+
+    <!-- Details -->
+    <ng-container *ngIf="detail && mode === 'view'">
+
+      <div class="summary">
+        <div>
+          <h3>Total cost</h3>
+          <p class="cost">฿{{ detail.cost | number }}</p>
+        </div>
+        <div>
+          <h3>Work period</h3>
+          <p>
+            {{ detail.dateStart ? (detail.dateStart | date: 'd MMM y') : 'Not set' }} – {{ detail.dateEnd ? (detail.dateEnd | date: 'd MMM y') : 'not set' }}
+            <span *ngIf="jobDays(detail.dateStart, detail.dateEnd) as days" class="muted">{{ days }} {{ days === 1 ? 'day' : 'days' }}</span>
+          </p>
+        </div>
+      </div>
+
+      <section>
+        <h3>Work and materials</h3>
+        <ul *ngIf="descriptionLines.length; else noDescription" class="lines">
+          <li *ngFor="let line of descriptionLines">{{ line }}</li>
+        </ul>
+        <ng-template #noDescription><p>No description</p></ng-template>
+      </section>
+
+      <div class="people">
+        <section>
+          <h3>Resident</h3>
+          <p class="name">{{ detail.member.fullname }}</p>
+          <p class="with-icon"><ms-icon name="door"></ms-icon>Room {{ detail.member.roomNumber }}</p>
+          <a *ngIf="detail.member.mPhone" class="with-icon phone" [href]="'tel:' + detail.member.mPhone"><ms-icon name="phone"></ms-icon>{{ detail.member.mPhone }}</a>
+        </section>
+        <section>
+          <h3>Company</h3>
+          <p class="name">{{ detail.company.name }}</p>
+          <p class="with-icon"><ms-icon name="pin"></ms-icon>{{ detail.company.address }}</p>
+          <a *ngIf="detail.company.cPhone" class="with-icon phone" [href]="'tel:' + detail.company.cPhone"><ms-icon name="phone"></ms-icon>{{ detail.company.cPhone }}</a>
+        </section>
+      </div>
+    </ng-container>
+
+    <!-- Edit form -->
+    <form *ngIf="detail && mode === 'edit'" id="invoice-form" [formGroup]="form" (ngSubmit)="save()" autocomplete="off" novalidate>
+      <p class="context">{{ detail.company.name }}, for {{ detail.member.fullname }} in room {{ detail.member.roomNumber }}</p>
+
+      <div class="field">
+        <label for="invoice-cost">Total cost</label>
+        <div class="money">
+          <span aria-hidden="true">฿</span>
+          <input
+            id="invoice-cost" type="text" inputmode="numeric" msTyping="no-spaces" formControlName="cost"
+            [attr.aria-invalid]="!!errorOf(form.controls.cost)"
+            aria-describedby="invoice-cost-error"
+          />
+        </div>
+        <p id="invoice-cost-error" class="error">{{ errorOf(form.controls.cost) }}</p>
+      </div>
+
+      <div class="pair">
+        <div class="field">
+          <label for="invoice-date-start">Start date</label>
+          <input
+            id="invoice-date-start" type="date" formControlName="dateStart"
+            [attr.aria-invalid]="!!errorOf(form.controls.dateStart)"
+            aria-describedby="invoice-start-error"
+          />
+          <p id="invoice-start-error" class="error">{{ errorOf(form.controls.dateStart) }}</p>
+        </div>
+        <div class="field">
+          <label for="invoice-date-end">End date</label>
+          <input
+            id="invoice-date-end" type="date" formControlName="dateEnd" [min]="form.controls.dateStart.value"
+            [attr.aria-invalid]="!!form.errors || !!errorOf(form.controls.dateEnd)"
+            aria-describedby="invoice-end-error"
+          />
+          <p id="invoice-end-error" class="error">
+            {{ form.errors?.['message'] ?? errorOf(form.controls.dateEnd) }}
+            <span *ngIf="jobDays(form.controls.dateStart.value, form.controls.dateEnd.value) as days" class="muted">{{ days }} {{ days === 1 ? 'day' : 'days' }} of work</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="invoice-description">Work and materials</label>
+        <p id="invoice-description-hint" class="muted">Put each item on its own line.</p>
+        <textarea
+          id="invoice-description" rows="5" msTyping="words" formControlName="description"
+          [attr.aria-invalid]="!!errorOf(form.controls.description)"
+          aria-describedby="invoice-description-hint invoice-description-error"
+        ></textarea>
+        <p id="invoice-description-error" class="error">{{ errorOf(form.controls.description) }}</p>
+      </div>
+    </form>
+  </div>
+
+  <footer *ngIf="detail && mode !== 'pdf'">
+    <ng-container *ngIf="mode === 'view'">
+      <button class="action" type="button" (click)="leave('close')">Close</button>
+      <button class="action" type="button" aria-label="Preview PDF" (click)="showMode('pdf')"><ms-icon name="print"></ms-icon>PDF</button>
+      <button class="action primary" type="button" (click)="startEdit()"><ms-icon name="edit"></ms-icon>Edit</button>
+    </ng-container>
+    <ng-container *ngIf="mode === 'edit' && !pendingDiscard">
+      <button class="action" type="button" [disabled]="saving" (click)="leave('view')">Cancel</button>
+      <button class="action primary" type="submit" form="invoice-form" [disabled]="saving">{{ saving ? 'Saving…' : 'Save changes' }}</button>
+    </ng-container>
+    <ng-container *ngIf="pendingDiscard">
+      <p class="question" role="alert">Discard your changes?</p>
+      <button class="action" type="button" (click)="pendingDiscard = null">Keep editing</button>
+      <button class="action danger" type="button" (click)="leaveNow(pendingDiscard)">Discard</button>
+    </ng-container>
+  </footer>
+</ms-dialog>

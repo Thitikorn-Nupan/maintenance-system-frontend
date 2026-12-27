@@ -15,6 +15,8 @@ export class PopUpComponent {
   public body! : string;
   @Input()
   public iconMode! : 'WARN' | 'ERROR' | 'CONFIRM' | 'SUCCESS';
+  @Input()
+  public okLabel : string = 'Ok';
   @Output()
   public okEvent: EventEmitter<any> = new EventEmitter();
   @Output()

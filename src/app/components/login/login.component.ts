@@ -1,78 +1,65 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, ElementRef} from '@angular/core';
+import {HttpErrorResponse} from "@angular/common/http";
+import {FormControl, FormGroup} from "@angular/forms";
+import {reasonOf} from "../../alerts/alert.interceptor";
 import {UserAuthenticateService} from "../../services/user-authenticate.service";
-import {Router} from "@angular/router";
-import {Login} from "../../entities/register/login";
-import {FormControl, FormGroup, Validators} from "@angular/forms";
 import {WebStorageService} from "../../services/web-storage.service";
-import {ResponseLogin} from "../../entities/response-login";
+import {email, errorOf, required} from "../../validation/validators";
 
+/** The first screen of the app. Every other page needs the session that this form starts */
 @Component({
   selector: 'app-login',
   templateUrl: './login.component.html',
-  styleUrl: './login.component.css'
+  styleUrls: ['../../styles/page.css', '../../styles/form.css', './login.component.css']
 })
-export class LoginComponent implements OnInit {
+export class LoginComponent {
 
-  protected declare form: FormGroup;
-  protected declare loginRequest : Login
-  // ** Popup
-  protected iconMode : 'WARN' | 'ERROR' = 'WARN';
-  public visible : boolean = false;
-  protected headerTitle : string = 'Login Failed';
-  protected body! : string;
+  protected loggingIn = false
+  protected passwordVisible = false
+  protected failure = ''
 
+  protected readonly form = new FormGroup({
+    email: new FormControl('', {nonNullable: true, validators: email}),
+    password: new FormControl('', {nonNullable: true, validators: required('Enter your password.')}),
+  })
+
+  protected readonly errorOf = errorOf
 
   constructor(private readonly userAuthenticateService: UserAuthenticateService,
-              private readonly webStorageService :WebStorageService,
-              private readonly router: Router) {
-  }
+              private readonly webStorageService: WebStorageService,
+              private readonly host: ElementRef<HTMLElement>) {}
 
-  ngOnInit(): void {
-    if (this.webStorageService.getUserFormToken() !== null) { // case user still logged in
-      this.router.navigate(['home']);
+  protected login(): void {
+    if (this.loggingIn) return
+    this.failure = ''
+    this.form.markAllAsTouched()
+    if (this.form.invalid) {
+      this.host.nativeElement.querySelector<HTMLElement>('input.ng-invalid')?.focus()
+      return
     }
-    else {
-      this.loginRequest = new Login()
-      this.form = new FormGroup({
-          email: new FormControl(null,Validators.required),
-          password: new FormControl(null,Validators.required)
+    this.loggingIn = true
+    this.userAuthenticateService.login(this.form.getRawValue()).subscribe({
+      next: response => {
+        this.webStorageService.setSession('jwtResponse', response)
+        if (this.webStorageService.hasAdminSession()) {
+          window.location.assign('home') // a full load, because the services read the session only once
+        } else {
+          sessionStorage.removeItem('jwtResponse')
+          this.fail('This account has no admin access.')
         }
-      )
-    }
+      },
+      error: (response: HttpErrorResponse) => {
+        // Not telling which of the two is wrong, so that nobody can find out which emails exist
+        const wrongLogin = /Password didn't match|Email don't exist/.test(response.error?.message)
+        this.fail(wrongLogin ? 'The email or password is incorrect.' : reasonOf(response))
+      }
+    })
   }
 
-
-  protected login() : void {
-    if (this.form.valid) {
-      const values :any = this.form.value
-      this.loginRequest.email = values.email
-      this.loginRequest.password = values.password
-      this.userAuthenticateService.login(this.loginRequest).subscribe((res:ResponseLogin) => {
-        if (res !== null) {
-          this.webStorageService.setSession("jwtResponse",res);
-          this.router.navigate(['home']).then(() => (window.location.reload()))
-        }
-      },(errorResponse : any) : void => {
-        this.visible = true
-        this.headerTitle ='Error Login'
-        this.iconMode = 'ERROR'
-        this.body = errorResponse['error']['message']
-      })
-    } else {
-      this.visible = true
-      this.headerTitle ='Warning Validation'
-      this.iconMode = 'WARN'
-      this.body = 'Input Invalid'
-    }
-  }
-
-
-  protected setCloseEvent() : void  {
-    this.visible = false;
-  }
-
-  protected setOkEvent() : void  {
-    this.visible = false;
+  private fail(message: string): void {
+    this.loggingIn = false
+    this.failure = message
+    this.host.nativeElement.querySelector<HTMLInputElement>('#login-password')?.select()
   }
 
 }

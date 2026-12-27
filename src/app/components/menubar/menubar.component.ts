@@ -1,34 +1,116 @@
-import {Component, OnInit} from '@angular/core';
-import {Router} from "@angular/router";
+import {ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
+import {NavigationEnd, Router} from "@angular/router";
+import {filter} from "rxjs";
 import {User} from "../../entities/user";
-import {JwtResponse} from "../../entities/register/jwt-response";
 import {WebStorageService} from "../../services/web-storage.service";
 
 @Component({
   selector: 'ms-menubar',
   templateUrl: './menubar.component.html',
-  styleUrl: './menubar.component.css'
+  styleUrls: ['./menubar.component.css', './menubar-mobile.css']
 })
-export class MenubarComponent implements OnInit {
+export class MenubarComponent implements OnInit, OnDestroy {
 
-  // protected declare payload : Payload | null ;
-  protected declare user : User | null
-  protected declare jwtResponse: JwtResponse;
+  protected user: User | null = null
+  protected tokenExpiry: number | null = null
+  protected mobileMenuOpen = false
+  protected openDropdown: 'create' | 'account' | null = null
+
+  @ViewChild('navigation') private navigation!: ElementRef<HTMLElement>
+  @ViewChild('menuToggle') private menuToggle!: ElementRef<HTMLButtonElement>
 
   constructor(private readonly router: Router,
-              private readonly webStorageService: WebStorageService,) {}
+              private readonly webStorageService: WebStorageService,
+              private readonly changeDetector: ChangeDetectorRef,
+              private readonly element: ElementRef<HTMLElement>) {
+    this.router.events
+      .pipe(filter(event => event instanceof NavigationEnd), takeUntilDestroyed())
+      .subscribe(() => {
+        this.loadSession()
+        this.openDropdown = null
+        this.closeMobileMenu()
+      })
+  }
 
   ngOnInit(): void {
-    this.user = this.webStorageService.getUserFormToken()
-    this.jwtResponse = this.webStorageService.getSession("jwtResponse");
-    if (this.jwtResponse === null) {
-      this.jwtResponse = new JwtResponse()
-      this.jwtResponse.token = ''
+    this.loadSession()
+  }
+
+  ngOnDestroy(): void {
+    document.body.style.overflow = ''
+  }
+
+  protected toggle(dropdown: 'create' | 'account'): void {
+    this.openDropdown = this.openDropdown === dropdown ? null : dropdown
+  }
+
+  protected openMobileMenu(): void {
+    this.mobileMenuOpen = true
+    document.body.style.overflow = 'hidden'
+    // The drawer must be rendered before it can take focus
+    this.changeDetector.detectChanges()
+    this.navigation.nativeElement.querySelector<HTMLElement>('.drawer-close')?.focus()
+  }
+
+  protected closeMobileMenu(): void {
+    if (!this.mobileMenuOpen) return
+    this.mobileMenuOpen = false
+    this.openDropdown = null
+    document.body.style.overflow = ''
+    this.menuToggle.nativeElement.focus()
+  }
+
+  protected logout(): void {
+    this.webStorageService.clearSession()
+  }
+
+  @HostListener('window:resize')
+  protected onResize(): void {
+    if (window.matchMedia('(min-width: 992px)').matches) this.closeMobileMenu()
+  }
+
+  @HostListener('document:click', ['$event'])
+  protected onDocumentClick(event: MouseEvent): void {
+    const target = event.target as Element
+    if (!this.element.nativeElement.contains(target)) {
+      this.openDropdown = null
+    } else if (target.closest('a')) { // also covers a link to the page already open, which triggers no navigation
+      this.openDropdown = null
+      this.closeMobileMenu()
     }
   }
 
-  protected logout() : void {
-    this.router.navigate(['home']).then(() => (this.webStorageService.clearSession()));
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    if (this.openDropdown) {
+      const dropdown = this.openDropdown
+      this.openDropdown = null
+      this.navigation.nativeElement.querySelector<HTMLElement>(`[aria-controls="${dropdown}-menu"]`)?.focus()
+    } else {
+      this.closeMobileMenu()
+    }
+  }
+
+  /** Keeps Tab inside the open mobile drawer */
+  @HostListener('document:keydown.tab', ['$event'])
+  @HostListener('document:keydown.shift.tab', ['$event'])
+  protected onTab(event: Event): void {
+    if (!this.mobileMenuOpen) return
+    const controls = this.navigation.nativeElement.querySelectorAll<HTMLElement>('a[href], button')
+    const first = controls[0]
+    const last = controls[controls.length - 1]
+    const backwards = (event as KeyboardEvent).shiftKey
+    if (document.activeElement === (backwards ? first : last)) {
+      event.preventDefault();
+      (backwards ? last : first).focus()
+    }
+  }
+
+  private loadSession(): void {
+    const loggedIn = this.webStorageService.hasAdminSession()
+    this.user = loggedIn ? this.webStorageService.getUserFormToken() : null
+    this.tokenExpiry = loggedIn ? this.webStorageService.getTokenExpiry() : null
   }
 
 }
