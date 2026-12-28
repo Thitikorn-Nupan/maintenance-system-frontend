@@ -1,7 +1,6 @@
 import {Component, DestroyRef, inject, OnInit} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, Router} from "@angular/router";
-import {reasonOf} from "../../alerts/alert.interceptor";
 import {Company} from "../../entities/company";
 import {CompanyService} from "../../services/company.service";
 import {WebStorageService} from "../../services/web-storage.service";
@@ -14,7 +13,7 @@ import {typeIcon} from "../../utils/type-icon";
 @Component({
   selector: 'app-companies',
   templateUrl: './companies.component.html',
-  styleUrls: ['../../styles/page.css', '../../styles/records.css']
+  styleUrls: ['../../styles/page.css', '../../styles/table.css', '../../styles/list.css', './companies.component.css']
 })
 export class CompaniesComponent implements OnInit {
 
@@ -26,12 +25,14 @@ export class CompaniesComponent implements OnInit {
   protected readonly pageOf = pageOf
   protected types : TypeCount[] = []
   protected selectedType : string | null = null
+  /** The company that was just added, which stands out in the table */
+  protected newId : number | null = null
   protected companyToDelete : Company | null = null
-  protected deleteError = ''
   protected formOpen = false
   /** The company in the open form; null while adding a new one */
   protected editedCompany : Company | null = null
   protected readonly typeIcon = typeIcon
+  protected readonly companyId = (_ : number, company : Company) : number => company.cid
   private readonly destroyRef = inject(DestroyRef)
 
   constructor(private readonly router: Router,
@@ -59,21 +60,17 @@ export class CompaniesComponent implements OnInit {
     }
   }
 
-  protected onSaved(): void {
-    if (!this.editedCompany) {
-      this.clearFilters()
-      this.page = Infinity // a new company comes last
-    }
-    this.loadCompanies()
-  }
-
-  protected loadCompanies(): void {
+  protected loadCompanies(afterCreate = false): void {
     this.loadFailed = false
     this.companyService.getAllCompanies().subscribe({
       next: companies => {
         this.companies = companies
         this.types = countTypes(companies.flatMap(company => company.problems))
         if (!this.types.some(type => type.name === this.selectedType)) this.selectedType = null
+        if (afterCreate) {
+          this.clearFilters()
+          this.newId = Math.max(...companies.map(company => company.cid))
+        }
       },
       error: () => {
         if (this.webStorageService.role()) this.loadFailed = true
@@ -100,11 +97,11 @@ export class CompaniesComponent implements OnInit {
   }
 
   protected confirmDelete(): void {
-    const {cid} = this.companyToDelete!
+    const company = this.companyToDelete!
     this.companyToDelete = null
-    this.companyService.removeCompany(cid).subscribe({
+    this.companyService.removeCompany(company).subscribe({
       next: () => this.loadCompanies(),
-      error: response => (this.deleteError = reasonOf(response))
+      error: () => {} // the alert tells what went wrong
     })
   }
 

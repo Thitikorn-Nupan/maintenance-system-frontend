@@ -3,6 +3,7 @@ import {HttpClient} from "@angular/common/http";
 import {Observable} from "rxjs";
 import {Invoice} from "../entities/invoice";
 import {environment} from "../../environments/environment.development";
+import {alertOn} from "../alerts/alert.interceptor";
 import {WebStorageService} from "./web-storage.service";
 import {JwtResponse} from "../entities/register/jwt-response";
 
@@ -32,10 +33,10 @@ export class InvoiceService {
   }
 
   public removeInvoice(iId: number): Observable<Boolean> {
-    return this.http.delete<Boolean>(`${this.baseUrl}/deleteOne?iId=${iId}`, {headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
+    return this.http.delete<Boolean>(`${this.baseUrl}/deleteOne?iId=${iId}`, {context: alertOn(`Invoice ${iId} deleted`, `Invoice ${iId} not deleted`), headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
   }
 
   public addInvoice(invoice : NewInvoice): Observable<Boolean> {
-    return this.http.post<Boolean>(`${this.baseUrl}/insertOne`, invoice ,{headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
+    return this.http.post<Boolean>(`${this.baseUrl}/insertOne`, invoice, {context: alertOn('Invoice created', 'Invoice not created'), headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
   }
 }

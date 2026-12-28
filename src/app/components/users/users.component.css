@@ -1,0 +1,9 @@
+/* A short card: who and which room on top, the rest below */
+@media (max-width: 860px) {
+  tbody tr { grid-template: "person room" "login login" "phone birthday" "buttons buttons" / minmax(0, 1fr) auto; }
+  tbody .person { grid-area: person; }
+  tbody .room { grid-area: room; text-align: right; }
+  tbody .login { grid-area: login; }
+  tbody .phone { grid-area: phone; }
+  tbody .birthday { grid-area: birthday; align-self: center; color: var(--ms-muted); text-align: right; }
+}

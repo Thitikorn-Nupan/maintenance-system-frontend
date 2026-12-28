@@ -27,15 +27,15 @@ export class UserService {
   }
 
   public addUser(user : Omit<UserWithPassword, 'id'>): Observable<Boolean> {
-    return this.http.post<Boolean>(`${this.baseUrl}/insertOne`,user,{headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
+    return this.http.post<Boolean>(`${this.baseUrl}/insertOne`,user,{context: alertOn(`${user.fullname} added`, 'User not added'), headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
   }
 
   public editUser(user : UserWithPassword): Observable<Boolean> {
     return this.http.put<Boolean>(`${this.baseUrl}/updateOne`,user,{context: alertOn(`Changes to ${user.fullname} saved`, 'Changes not saved'), headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
   }
 
-  public removeUser(id : number): Observable<Boolean> {
-    return this.http.delete<Boolean>(`${this.baseUrl}/deleteOne?id=${id}`,{headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
+  public removeUser({id, fullname} : User): Observable<Boolean> {
+    return this.http.delete<Boolean>(`${this.baseUrl}/deleteOne?id=${id}`,{context: alertOn(`${fullname} deleted`, `${fullname} not deleted`), headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
   }
 
 }

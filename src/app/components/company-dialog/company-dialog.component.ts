@@ -1,6 +1,5 @@
 import {Component, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild} from '@angular/core';
 import {FormControl, FormGroup} from "@angular/forms";
-import {reasonOf} from "../../alerts/alert.interceptor";
 import {Company} from "../../entities/company";
 import {Problem} from "../../entities/problem";
 import {CompanyService} from "../../services/company.service";
@@ -28,8 +27,6 @@ export class CompanyDialogComponent implements OnInit {
   protected typesFailed = false
   protected saving = false
   protected askDiscard = false
-  /** Why adding failed. Only saved changes report through the alert at the top */
-  protected addError = ''
   protected readonly errorOf = errorOf
   protected readonly typeIcon = typeIcon
 
@@ -75,7 +72,6 @@ export class CompanyDialogComponent implements OnInit {
     }
     const {name, phone, address, pids} = this.form.getRawValue()
     const company = {name: name.trim(), cPhone: phoneDigits(phone), address: address.trim(), problems: pids.map(pid => ({pid}))}
-    this.addError = ''
     this.saving = true
     this.form.disable()
     const request = this.company ? this.companyService.editCompany({cid: this.company.cid, ...company}) : this.companyService.addCompany(company)
@@ -91,8 +87,6 @@ export class CompanyDialogComponent implements OnInit {
         if (/Duplicate entry .* for key '(?:companies\.)?phone'/.test(response.error?.message)) {
           this.form.controls.phone.setErrors({message: 'Another company already has this phone number.'})
           this.host.nativeElement.querySelector<HTMLElement>('#company-phone')?.focus()
-        } else if (!this.company) {
-          this.addError = reasonOf(response)
         }
       }
     })

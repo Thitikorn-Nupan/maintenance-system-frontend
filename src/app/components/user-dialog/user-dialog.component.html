@@ -74,7 +74,6 @@
 
   <footer>
     <ng-container *ngIf="!askDiscard; else discard">
-      <p *ngIf="addError" class="question" role="alert">User not added. {{ addError }}</p>
       <button class="action" type="button" [disabled]="saving" (click)="leave()">Cancel</button>
       <button class="action primary" type="submit" form="user-form" [disabled]="saving">{{ saving ? 'Saving…' : user ? 'Save changes' : 'Add user' }}</button>
     </ng-container>

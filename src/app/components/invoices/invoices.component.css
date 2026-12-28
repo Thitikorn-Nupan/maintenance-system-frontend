@@ -1,71 +1,15 @@
-.top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.new, .new:hover {
-  background: var(--ms-ink);
-  color: #fff;
-}
-
-.search {
-  flex-basis: 100%;
-}
-
-table {
-  margin-top: 0;
-}
-
-tbody td {
-  vertical-align: middle;
-}
-
 .number-label {
   display: none;
 }
 
-.buttons {
-  text-align: right;
-  white-space: nowrap;
-}
-
-.buttons .action {
-  vertical-align: middle;
-}
-
-.buttons .action + .action {
-  margin-left: 8px;
-}
-
-.just-created {
-  background: #f0f6e9;
-}
-
 /* A short card: who and how much on top, the rest below */
 @media (max-width: 860px) {
-  tbody tr {
-    display: grid;
-    grid-template: "resident cost" "work invoice" "company company" "buttons buttons" / minmax(0, 1fr) auto;
-    gap: 6px 12px;
-    padding: 16px;
-  }
-
-  tbody td { display: block; padding: 0; }
-  tbody td::before { content: none; }
+  tbody tr { grid-template: "resident cost" "work invoice" "company company" "buttons buttons" / minmax(0, 1fr) auto; }
   tbody .resident { grid-area: resident; }
   tbody .cost { grid-area: cost; font-size: 17px; text-align: right; }
   tbody .work { grid-area: work; }
   tbody .company { grid-area: company; }
   tbody .invoice { grid-area: invoice; color: var(--ms-muted); text-align: right; }
   .number-label { display: inline; }
-  tbody .buttons { display: flex; grid-area: buttons; margin-top: 4px; }
-  tbody .buttons .action:first-child { flex: 1; justify-content: center; }
   .filler { display: none; }
-}
-
-@media (max-width: 640px) {
-  .top .new { width: 100%; justify-content: center; }
 }

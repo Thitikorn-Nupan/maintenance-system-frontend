@@ -1,18 +1,29 @@
 import {Component, DestroyRef, inject, OnInit} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, Router} from "@angular/router";
-import {reasonOf} from "../../alerts/alert.interceptor";
 import {User} from "../../entities/user";
 import {UserService} from "../../services/user.service";
 import {WebStorageService} from "../../services/web-storage.service";
 import {matchesSearch} from "../../utils/matches-search";
 import {pageOf} from "../../utils/page-of";
 
+type GroupName = 'Administrators' | 'With login' | 'No login yet'
+
+/** The filter buttons above the table. Everybody is in exactly one group */
+const GROUPS : {name: GroupName, icon: string}[] = [
+  {name: 'Administrators', icon: 'shield'},
+  {name: 'With login', icon: 'key'},
+  {name: 'No login yet', icon: 'user'}
+]
+
+const groupOf = (user: User): GroupName =>
+  user.authorities === 'admin' ? 'Administrators' : user.email ? 'With login' : 'No login yet'
+
 /** Everybody in the system: residents, with or without a login, and admins */
 @Component({
   selector: 'app-users',
   templateUrl: './users.component.html',
-  styleUrls: ['../../styles/page.css', '../../styles/records.css']
+  styleUrls: ['../../styles/page.css', '../../styles/table.css', '../../styles/list.css', './users.component.css']
 })
 export class UsersComponent implements OnInit {
 
@@ -21,8 +32,11 @@ export class UsersComponent implements OnInit {
   protected searchText = ''
   protected page = 1
   protected readonly pageOf = pageOf
+  protected groups : {name: GroupName, icon: string, count: number}[] = []
+  protected selectedGroup : GroupName | null = null
+  /** The user that was just added, who stands out in the table */
+  protected newId : number | null = null
   protected userToDelete : User | null = null
-  protected deleteError = ''
   protected formOpen = false
   /** The user in the open form; null while adding a new one */
   protected editedUser : User | null = null
@@ -54,18 +68,21 @@ export class UsersComponent implements OnInit {
     }
   }
 
-  protected onSaved(): void {
-    if (!this.editedUser) {
-      this.searchText = ''
-      this.page = Infinity // a new user comes last
-    }
-    this.loadUsers()
-  }
-
-  protected loadUsers(): void {
+  protected loadUsers(afterCreate = false): void {
     this.loadFailed = false
     this.userService.getAllUsers().subscribe({
-      next: users => (this.users = users),
+      next: users => {
+        this.users = users
+        this.groups = GROUPS
+          .map(({name, icon}) => ({name, icon, count: users.filter(user => groupOf(user) === name).length}))
+          .filter(group => group.count > 0)
+        // The last user of the selected group may just have been changed or deleted
+        if (!this.groups.some(group => group.name === this.selectedGroup)) this.selectedGroup = null
+        if (afterCreate) {
+          this.clearFilters()
+          this.newId = Math.max(...users.map(user => user.id))
+        }
+      },
       error: () => {
         if (this.webStorageService.role()) this.loadFailed = true
         else this.webStorageService.clearSession() // the session ended while the page was open
@@ -74,15 +91,28 @@ export class UsersComponent implements OnInit {
   }
 
   protected get visibleUsers(): User[] {
-    return this.users!.filter(user => matchesSearch(this.searchText, [user.fullname, user.roomNumber, user.phone, user.email]))
+    return this.users!.filter(user =>
+      (this.selectedGroup === null || groupOf(user) === this.selectedGroup)
+      && matchesSearch(this.searchText, [user.fullname, user.roomNumber, user.phone, user.email]))
+  }
+
+  protected selectGroup(name: GroupName | null): void {
+    this.selectedGroup = name
+    this.page = 1
+  }
+
+  protected clearFilters(): void {
+    this.searchText = ''
+    this.page = 1
+    this.selectedGroup = null
   }
 
   protected confirmDelete(): void {
-    const {id} = this.userToDelete!
+    const user = this.userToDelete!
     this.userToDelete = null
-    this.userService.removeUser(id).subscribe({
+    this.userService.removeUser(user).subscribe({
       next: () => this.loadUsers(),
-      error: response => (this.deleteError = reasonOf(response))
+      error: () => {} // the alert tells what went wrong
     })
   }
 

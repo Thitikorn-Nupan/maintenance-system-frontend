@@ -26,15 +26,15 @@ export class CompanyService {
   }
 
   public addCompany(company: Omit<CompanyToSave, 'cid'>): Observable<Boolean> {
-    return this.http.post<Boolean>(`${this.baseUrl}/insertOne`, company, {headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
+    return this.http.post<Boolean>(`${this.baseUrl}/insertOne`, company, {context: alertOn(`${company.name} added`, 'Company not added'), headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
   }
 
   public editCompany(company: CompanyToSave): Observable<Boolean> {
     return this.http.put<Boolean>(`${this.baseUrl}/updateOne`, company, {context: alertOn(`Changes to ${company.name} saved`, 'Changes not saved'), headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
   }
 
-  public removeCompany(cid: number): Observable<Boolean> {
-    return this.http.delete<Boolean>(`${this.baseUrl}/deleteOne?cid=${cid}`, {headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
+  public removeCompany({cid, name}: Company): Observable<Boolean> {
+    return this.http.delete<Boolean>(`${this.baseUrl}/deleteOne?cid=${cid}`, {context: alertOn(`${name} deleted`, `${name} not deleted`), headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
   }
 
 }

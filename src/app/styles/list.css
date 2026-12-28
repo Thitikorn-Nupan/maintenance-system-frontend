@@ -1,0 +1,77 @@
+/* The list pages: title with a create button, full width search, table that becomes cards. Use after table.css.
+   Each page says in its own css which cell goes where in a card */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.new, .new:hover {
+  background: var(--ms-ink);
+  color: #fff;
+}
+
+.search {
+  flex-basis: 100%;
+}
+
+table {
+  margin-top: 0;
+}
+
+tbody td {
+  vertical-align: middle;
+}
+
+.buttons {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.buttons .action {
+  vertical-align: middle;
+}
+
+.buttons .action + .action {
+  margin-left: 8px;
+}
+
+.just-created {
+  background: #f0f6e9;
+}
+
+.call {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.call:hover {
+  text-decoration: underline;
+}
+
+.call ms-icon {
+  flex-basis: 18px;
+  width: 18px;
+  height: 18px;
+  color: var(--ms-muted);
+}
+
+@media (max-width: 860px) {
+  tbody tr { display: grid; gap: 6px 12px; padding: 16px; }
+  tbody td { display: block; padding: 0; }
+  tbody td::before { content: none; }
+  tbody .buttons { display: flex; grid-area: buttons; margin-top: 4px; }
+  tbody .buttons .action:first-child { flex: 1; justify-content: center; }
+  tbody .none { display: none; }
+}
+
+@media (max-width: 640px) {
+  .top .new { width: 100%; justify-content: center; }
+}

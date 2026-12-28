@@ -1,7 +1,6 @@
 import {Component, DestroyRef, inject, OnInit} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, Router} from "@angular/router";
-import {reasonOf} from "../../alerts/alert.interceptor";
 import {Invoice} from "../../entities/invoice";
 import {InvoiceService} from "../../services/invoice.service";
 import {WebStorageService} from "../../services/web-storage.service";
@@ -14,7 +13,7 @@ import {typeIcon} from "../../utils/type-icon";
 @Component({
   selector: 'app-invoices',
   templateUrl: './invoices.component.html',
-  styleUrls: ['../../styles/page.css', '../../styles/table.css', './invoices.component.css']
+  styleUrls: ['../../styles/page.css', '../../styles/table.css', '../../styles/list.css', './invoices.component.css']
 })
 export class InvoicesComponent implements OnInit {
 
@@ -31,7 +30,6 @@ export class InvoicesComponent implements OnInit {
   /** The invoice that was just created, which stands out in the table */
   protected newId : number | null = null
   protected invoiceToDelete : Invoice | null = null
-  protected deleteError = ''
   protected readonly typeIcon = typeIcon
   protected readonly invoiceId = (_ : number, invoice : Invoice) : number => invoice.iId
   private readonly destroyRef = inject(DestroyRef)
@@ -102,7 +100,7 @@ export class InvoicesComponent implements OnInit {
     this.invoiceToDelete = null
     this.invoiceService.removeInvoice(iId).subscribe({
       next: () => this.loadInvoices(),
-      error: response => (this.deleteError = reasonOf(response))
+      error: () => {} // the alert tells what went wrong
     })
   }
 

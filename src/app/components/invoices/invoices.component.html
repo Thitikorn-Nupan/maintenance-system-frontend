@@ -104,12 +104,3 @@
   (closeEvent)="invoiceToDelete = null"
   (okEvent)="confirmDelete()">
 </pop-up>
-
-<pop-up
-  [visible]="deleteError !== ''"
-  headerTitle="Invoice not deleted"
-  iconMode="ERROR"
-  [body]="deleteError"
-  (closeEvent)="deleteError = ''"
-  (okEvent)="deleteError = ''">
-</pop-up>

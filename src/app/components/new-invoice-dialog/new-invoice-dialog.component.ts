@@ -1,7 +1,6 @@
 import {Component, ElementRef, EventEmitter, OnInit, Output, ViewChild} from '@angular/core';
 import {FormControl, FormGroup, ValidatorFn} from "@angular/forms";
 import {forkJoin} from "rxjs";
-import {reasonOf} from "../../alerts/alert.interceptor";
 import {Company} from "../../entities/company";
 import {Problem} from "../../entities/problem";
 import {User} from "../../entities/user";
@@ -38,7 +37,6 @@ export class NewInvoiceDialogComponent implements OnInit {
   protected searchText = ''
   protected saving = false
   protected askDiscard = false
-  protected failure = ''
   protected readonly errorOf = errorOf
   protected readonly typeIcon = typeIcon
   protected readonly jobDays = jobDays
@@ -124,7 +122,6 @@ export class NewInvoiceDialogComponent implements OnInit {
       return
     }
     const {uid, pid, cid, cost, dateStart, dateEnd, description} = this.form.getRawValue()
-    this.failure = ''
     this.saving = true
     this.form.disable()
     this.invoiceService.addInvoice({
@@ -135,10 +132,9 @@ export class NewInvoiceDialogComponent implements OnInit {
         this.created.emit()
         this.closeNow()
       },
-      error: response => {
+      error: () => {
         this.saving = false
         this.form.enable()
-        this.failure = reasonOf(response)
       }
     })
   }

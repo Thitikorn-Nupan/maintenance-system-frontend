@@ -125,7 +125,6 @@
 
   <footer>
     <ng-container *ngIf="!askDiscard; else discard">
-      <p *ngIf="failure" class="question" role="alert">Invoice not created. {{ failure }}</p>
       <button class="action" type="button" [disabled]="saving" (click)="leave()">Cancel</button>
       <button class="action primary" type="submit" form="new-invoice-form" [disabled]="saving || state !== 'ready'">{{ saving ? 'Creating…' : 'Create invoice' }}</button>
     </ng-container>

@@ -108,11 +108,6 @@
   color: var(--ms-muted);
 }
 
-.result-count {
-  margin: 0 0 8px;
-  color: var(--ms-muted);
-}
-
 .message {
   margin-top: 32px;
   padding: 32px 0;

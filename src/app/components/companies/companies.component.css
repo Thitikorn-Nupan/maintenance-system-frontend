@@ -1,0 +1,18 @@
+.works {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.phone {
+  white-space: nowrap;
+}
+
+/* A short card: the name on top, the rest below */
+@media (max-width: 860px) {
+  tbody tr { grid-template: "company" "work" "address" "phone" "buttons" / minmax(0, 1fr); }
+  tbody .company { grid-area: company; }
+  tbody .work { grid-area: work; }
+  tbody .address { grid-area: address; color: var(--ms-muted); }
+  tbody .phone { grid-area: phone; }
+}

@@ -1,7 +1,6 @@
 import {formatDate} from '@angular/common';
 import {Component, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild} from '@angular/core';
 import {FormControl, FormGroup} from "@angular/forms";
-import {reasonOf} from "../../alerts/alert.interceptor";
 import {User} from "../../entities/user";
 import {UserService} from "../../services/user.service";
 import {email, errorOf, newPassword, optional, pastDate, phoneDigits, phoneNumber, required, roomNumber, today} from "../../validation/validators";
@@ -24,8 +23,6 @@ export class UserDialogComponent implements OnInit {
 
   protected saving = false
   protected askDiscard = false
-  /** Why adding failed. Only saved changes report through the alert at the top */
-  protected addError = ''
   protected readonly today = today()
   protected readonly errorOf = errorOf
 
@@ -85,7 +82,6 @@ export class UserDialogComponent implements OnInit {
       password: values.password || null
     }
 
-    this.addError = ''
     this.saving = true
     this.form.disable()
     const request = this.user ? this.userService.editUser({id: this.user.id, ...user}) : this.userService.addUser(user)
@@ -102,8 +98,6 @@ export class UserDialogComponent implements OnInit {
         if (taken) {
           this.form.controls[taken].setErrors({message: `Another user already has this ${taken === 'phone' ? 'phone number' : 'email'}.`})
           this.host.nativeElement.querySelector<HTMLElement>(`#user-${taken}`)?.focus()
-        } else if (!this.user) {
-          this.addError = reasonOf(response)
         }
       }
     })

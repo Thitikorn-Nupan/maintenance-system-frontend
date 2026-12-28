@@ -48,7 +48,6 @@
 
   <footer>
     <ng-container *ngIf="!askDiscard; else discard">
-      <p *ngIf="addError" class="question" role="alert">Company not added. {{ addError }}</p>
       <button class="action" type="button" [disabled]="saving" (click)="leave()">Cancel</button>
       <button class="action primary" type="submit" form="company-form" [disabled]="saving">{{ saving ? 'Saving…' : company ? 'Save changes' : 'Add company' }}</button>
     </ng-container>

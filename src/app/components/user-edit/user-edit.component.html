@@ -1,60 +1,116 @@
-<ng-container *ngIf="form && user">
-  <div class="container mt-5">
-    <div class="row d-flex justify-content-center">
-      <div class="col-md-6">
-        <div class="card px-5 py-5" id="form1">
-          <form [formGroup]="form"
-                (ngSubmit)="edit()" class="form-data" autocomplete="off">
-            <h2 class="text-center"> Edit User (ID {{ user?.id}})</h2>
-            <div class="forms-inputs mb-4">
-              <p class="mb-2">Fullname
-                <strong *ngIf="form.get('fullname')?.hasError('required') && form.get('fullname')?.touched" class="text-danger mt-2" >
-                  *
-                </strong>
-              </p>
-              <input class="form-control w-100" autocomplete="off" [formControlName]="'fullname'" type="text" id="fullname" placeholder="fullname..." required>
-            </div>
-            <div class="forms-inputs mb-4">
-              <p class="mb-2">Email
-                <strong *ngIf="form.get('email')?.hasError('required') && form.get('email')?.touched" class="text-danger mt-2" >
-                  *
-                </strong>
-              </p>
-              <input class="form-control w-100" autocomplete="off" [formControlName]="'email'" type="email" id="email" placeholder="email..." readonly>
-            </div>
-            <div class="forms-inputs mb-4">
-              <p class="mb-2">Old Password
-                <strong *ngIf="form.get('oldPassword')?.hasError('required') && form.get('oldPassword')?.touched"  class="text-danger mt-2">
-                  *
-                </strong>
-              </p>
-              <input class="form-control w-100" autocomplete="off" [formControlName]="'oldPassword'" type="password" id="oldPassword" placeholder="old password..." required>
-            </div>
+<main class="page">
+  <h1>Account settings</h1>
+  <p class="intro">Your own details, and what you log in with.</p>
 
-            <div class="forms-inputs mb-4">
-              <p class="mb-2">New Password
-                <strong *ngIf="form.get('password')?.hasError('required') && form.get('password')?.touched" class="text-danger mt-2">
-                  *
-                </strong>
-              </p>
-              <input class="form-control w-100" autocomplete="off" [formControlName]="'password'" type="password" id="newPassword" placeholder="new password..." required>
-            </div>
-            <div class="mb-3">
-              <button type="submit" class="btn btn-secondary w-100">Edit</button>
-            </div>
-          </form>
-        </div>
-      </div>
+  <p class="preview" role="note"><ms-icon name="warning"></ms-icon>This page is a preview. Nothing you change here is saved yet.</p>
+
+  <div class="profile">
+    <img *ngIf="photo; else noPhoto" class="photo" [src]="photo" alt="Your profile photo" (error)="onUnreadablePhoto()"/>
+    <ng-template #noPhoto><span class="photo" aria-hidden="true">{{ initials }}</span></ng-template>
+    <div class="who">
+      <strong class="name">{{ user.fullname }}</strong>
+      <span class="facts">
+        <span><ms-icon [name]="user.authorities === 'admin' ? 'shield' : 'door'"></ms-icon>{{ user.authorities === 'admin' ? 'Administrator' : 'Resident' }}</span>
+        <span><ms-icon name="mail"></ms-icon>{{ user.email }}</span>
+      </span>
+    </div>
+    <div class="photo-actions">
+      <input #file type="file" hidden [accept]="photoTypes" (change)="choosePhoto(file)"/>
+      <button *ngIf="photo" class="action primary" type="button" (click)="checked = 'photo'">Save photo</button>
+      <button class="action" type="button" (click)="file.click()" aria-describedby="photo-hint"><ms-icon name="camera"></ms-icon>{{ photo ? 'Change' : 'Add photo' }}</button>
+      <button *ngIf="photo" class="action danger" type="button" (click)="removePhoto()"><ms-icon name="trash"></ms-icon>Remove</button>
+      <p id="photo-hint" class="hint">JPG, PNG or WebP, up to 5 MB. The middle of the picture is shown.</p>
+      <p *ngIf="photoError" class="error" role="alert">{{ photoError }}</p>
+      <ng-container *ngIf="checked === 'photo'" [ngTemplateOutlet]="notSaved"></ng-container>
     </div>
   </div>
-</ng-container>
 
+  <section aria-labelledby="details-title">
+    <div>
+      <h2 id="details-title">Personal details</h2>
+      <p class="about">Your name as shown in the menu, and how to reach you.</p>
+    </div>
+    <form id="details" class="box" [formGroup]="details" (ngSubmit)="save('details', details)" (input)="checked = null" novalidate>
+      <div class="field">
+        <label for="account-name">Full name</label>
+        <input
+          id="account-name" type="text" maxlength="100" autocomplete="name" msTyping="words" formControlName="fullname"
+          [attr.aria-invalid]="!!errorOf(details.controls.fullname)" aria-describedby="account-name-error"
+        />
+        <p id="account-name-error" class="error">{{ errorOf(details.controls.fullname) }}</p>
+      </div>
+      <div class="pair">
+        <div class="field">
+          <label for="account-phone">Phone <span class="optional">(optional)</span></label>
+          <input
+            id="account-phone" type="tel" maxlength="12" placeholder="0812345678" autocomplete="tel" msTyping="no-spaces" formControlName="phone"
+            [attr.aria-invalid]="!!errorOf(details.controls.phone)" aria-describedby="account-phone-error"
+          />
+          <p id="account-phone-error" class="error">{{ errorOf(details.controls.phone) }}</p>
+        </div>
+        <div class="field">
+          <label for="account-birthday">Birthday <span class="optional">(optional)</span></label>
+          <input
+            id="account-birthday" type="date" [max]="today" autocomplete="bday" formControlName="birthday"
+            [attr.aria-invalid]="!!errorOf(details.controls.birthday)" aria-describedby="account-birthday-error"
+          />
+          <p id="account-birthday-error" class="error">{{ errorOf(details.controls.birthday) }}</p>
+        </div>
+      </div>
+      <fieldset class="field">
+        <legend>Gender <span class="optional">(optional)</span></legend>
+        <div class="choices">
+          <label><input type="radio" name="gender" value="male" formControlName="gender"/>Male</label>
+          <label><input type="radio" name="gender" value="female" formControlName="gender"/>Female</label>
+        </div>
+      </fieldset>
+      <div class="end">
+        <ng-container *ngIf="checked === 'details'" [ngTemplateOutlet]="notSaved"></ng-container>
+        <button *ngIf="details.dirty" class="action" type="button" (click)="undo()">Undo changes</button>
+        <button class="action primary" type="submit">Save details</button>
+      </div>
+    </form>
+  </section>
 
-<pop-up
-  [visible]="visible"
-  [headerTitle]="headerTitle"
-  [iconMode]="iconMode"
-  [body]="body"
-  (closeEvent)="setCloseEvent()"
-  (okEvent)="setOkEvent()">
-</pop-up>
+  <section aria-labelledby="email-title">
+    <div>
+      <h2 id="email-title">Email</h2>
+      <p class="about">You log in with this email. Changing it takes your password, so that nobody else can do it for you.</p>
+    </div>
+    <form id="email" class="box" [formGroup]="login" (ngSubmit)="save('email', login)" (input)="checked = null" novalidate>
+      <p class="current">Current email<strong>{{ user.email }}</strong></p>
+      <div class="field">
+        <label for="account-email">New email</label>
+        <input
+          id="account-email" type="text" inputmode="email" maxlength="200" autocomplete="email" autocapitalize="none" spellcheck="false"
+          msTyping="no-spaces" formControlName="email"
+          [attr.aria-invalid]="!!errorOf(login.controls.email)" aria-describedby="account-email-error"
+        />
+        <p id="account-email-error" class="error">{{ errorOf(login.controls.email) }}</p>
+      </div>
+      <ms-password-field fieldId="email-password" autocomplete="current-password" label="Current password" [control]="login.controls.password"></ms-password-field>
+      <div class="end">
+        <ng-container *ngIf="checked === 'email'" [ngTemplateOutlet]="notSaved"></ng-container>
+        <button class="action primary" type="submit">Change email</button>
+      </div>
+    </form>
+  </section>
+
+  <section aria-labelledby="password-title">
+    <div>
+      <h2 id="password-title">Password</h2>
+      <p class="about">Use one that you do not use anywhere else.</p>
+    </div>
+    <form id="password" class="box" [formGroup]="password" (ngSubmit)="save('password', password)" (input)="checked = null" novalidate>
+      <ms-password-field fieldId="password-current" autocomplete="current-password" label="Current password" [control]="password.controls.current"></ms-password-field>
+      <ms-password-field fieldId="password-next" autocomplete="new-password" label="New password" hint="At least 8 characters" [control]="password.controls.next"></ms-password-field>
+      <ms-password-field fieldId="password-repeat" autocomplete="new-password" label="New password again" [control]="password.controls.repeat"></ms-password-field>
+      <div class="end">
+        <ng-container *ngIf="checked === 'password'" [ngTemplateOutlet]="notSaved"></ng-container>
+        <button class="action primary" type="submit">Change password</button>
+      </div>
+    </form>
+  </section>
+</main>
+
+<ng-template #notSaved><p class="not-saved" role="status">{{ checked === 'photo' ? 'The photo is fine' : 'Filled in correctly' }}, but not saved: this is a preview.</p></ng-template>
