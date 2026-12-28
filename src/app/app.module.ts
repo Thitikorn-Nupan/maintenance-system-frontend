@@ -24,6 +24,9 @@ import {SocialLoginComponent} from "./components/social-login/social-login.compo
 import {MyInvoicesComponent} from "./components/my-invoices/my-invoices.component";
 import {NewInvoiceDialogComponent} from "./components/new-invoice-dialog/new-invoice-dialog.component";
 import {PopUpComponent} from "./components/pop-up/pop-up.component";
+import {ThaiAddressComponent} from "./components/thai-address/thai-address.component";
+import {SelectComponent} from "./components/select/select.component";
+import {DateComponent} from "./components/date/date.component";
 import {PaginationComponent} from "./components/pagination/pagination.component";
 import {IconComponent} from "./components/icon/icon.component";
 import {AlertsComponent} from "./alerts/alerts.component";
@@ -54,6 +57,9 @@ import {AlertInterceptor} from "./alerts/alert.interceptor";
     NewInvoiceDialogComponent,
     PopUpComponent,
     PaginationComponent,
+    ThaiAddressComponent,
+    SelectComponent,
+    DateComponent,
     IconComponent,
     AlertsComponent,
     TypingDirective

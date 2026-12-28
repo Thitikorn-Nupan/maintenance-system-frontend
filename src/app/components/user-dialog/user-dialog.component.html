@@ -36,10 +36,10 @@
       <div class="pair">
         <div class="field">
           <label for="user-birthday">Birthday <span class="optional">(optional)</span></label>
-          <input
-            id="user-birthday" type="date" [max]="today" formControlName="birthday"
-            [attr.aria-invalid]="!!errorOf(form.controls.birthday)" aria-describedby="user-birthday-error"
-          />
+          <ms-date
+            inputId="user-birthday" formControlName="birthday" [max]="today" [clearable]="true" [yearFirst]="true"
+            [invalid]="!!errorOf(form.controls.birthday)" describedBy="user-birthday-error"
+          ></ms-date>
           <p id="user-birthday-error" class="error">{{ errorOf(form.controls.birthday) }}</p>
         </div>
         <fieldset class="field">

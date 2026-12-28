@@ -92,18 +92,18 @@
       <div class="pair">
         <div class="field">
           <label for="new-date-start">Start date</label>
-          <input
-            id="new-date-start" type="date" formControlName="dateStart"
-            [attr.aria-invalid]="!!errorOf(form.controls.dateStart)" aria-describedby="new-start-error"
-          />
+          <ms-date
+            inputId="new-date-start" formControlName="dateStart"
+            [invalid]="!!errorOf(form.controls.dateStart)" describedBy="new-start-error"
+          ></ms-date>
           <p id="new-start-error" class="error">{{ errorOf(form.controls.dateStart) }}</p>
         </div>
         <div class="field">
           <label for="new-date-end">End date</label>
-          <input
-            id="new-date-end" type="date" formControlName="dateEnd" [min]="form.controls.dateStart.value"
-            [attr.aria-invalid]="!!form.errors || !!errorOf(form.controls.dateEnd)" aria-describedby="new-end-error"
-          />
+          <ms-date
+            inputId="new-date-end" formControlName="dateEnd" [min]="form.controls.dateStart.value"
+            [invalid]="!!form.errors || !!errorOf(form.controls.dateEnd)" describedBy="new-end-error"
+          ></ms-date>
           <p id="new-end-error" class="error">
             {{ form.errors?.['message'] ?? errorOf(form.controls.dateEnd) }}
             <span *ngIf="jobDays(form.controls.dateStart.value, form.controls.dateEnd.value) as days" class="muted">{{ days }} {{ days === 1 ? 'day' : 'days' }} of work</span>

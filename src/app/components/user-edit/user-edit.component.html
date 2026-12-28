@@ -50,10 +50,10 @@
         </div>
         <div class="field">
           <label for="account-birthday">Birthday <span class="optional">(optional)</span></label>
-          <input
-            id="account-birthday" type="date" [max]="today" autocomplete="bday" formControlName="birthday"
-            [attr.aria-invalid]="!!errorOf(details.controls.birthday)" aria-describedby="account-birthday-error"
-          />
+          <ms-date
+            inputId="account-birthday" formControlName="birthday" [max]="today" [clearable]="true" [yearFirst]="true"
+            [invalid]="!!errorOf(details.controls.birthday)" describedBy="account-birthday-error"
+          ></ms-date>
           <p id="account-birthday-error" class="error">{{ errorOf(details.controls.birthday) }}</p>
         </div>
       </div>

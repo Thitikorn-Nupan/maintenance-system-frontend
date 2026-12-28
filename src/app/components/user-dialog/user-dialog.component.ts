@@ -3,7 +3,7 @@ import {Component, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild} f
 import {FormControl, FormGroup} from "@angular/forms";
 import {User} from "../../entities/user";
 import {UserService} from "../../services/user.service";
-import {email, errorOf, newPassword, optional, pastDate, phoneDigits, phoneNumber, required, roomNumber, today} from "../../validation/validators";
+import {email, errorOf, newPassword, optional, pastDate, phoneDigits, phoneNumber, required, roomNumber, today, INVALID_FIELD} from "../../validation/validators";
 import {DialogComponent} from "../dialog/dialog.component";
 
 /** Form in a modal that adds a resident, or edits the given user and their login */
@@ -65,7 +65,7 @@ export class UserDialogComponent implements OnInit {
     if (this.saving) return
     this.form.markAllAsTouched()
     if (this.form.invalid) {
-      const field = this.host.nativeElement.querySelector<HTMLElement>('input.ng-invalid')
+      const field = this.host.nativeElement.querySelector<HTMLElement>(INVALID_FIELD)
         // only half of the login is filled in
         ?? this.host.nativeElement.querySelector<HTMLElement>(this.form.value.email ? '#user-password' : '#user-email')
       field?.focus()

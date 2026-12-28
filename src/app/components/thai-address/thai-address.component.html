@@ -1,0 +1,71 @@
+<ng-container [formGroup]="form">
+  <p *ngIf="loadFailed" class="load-failed" role="alert">
+    The list of areas could not be loaded. <button class="retry" type="button" (click)="loadAreas()">Try again</button>
+  </p>
+
+  <div class="field" (focusout)="listOpen = false">
+    <label for="address-postcode">Postcode</label>
+    <div class="postcode">
+      <input
+        #postcode id="address-postcode" type="text" inputmode="numeric" maxlength="5" placeholder="10400" autocomplete="off" formControlName="postcode"
+        role="combobox" aria-autocomplete="list" aria-controls="address-areas" [attr.aria-expanded]="listOpen && suggestions.length > 0"
+        [attr.aria-activedescendant]="listOpen && active >= 0 ? 'area-' + active : null"
+        [attr.aria-invalid]="!!errorOf(form.controls.postcode)" aria-describedby="address-postcode-error"
+        (input)="onPostcode(postcode)" (focus)="listOpen = true" (keydown)="onKeydown($event)"
+      />
+      <ms-icon name="search"></ms-icon>
+    </div>
+    <!-- mousedown would take the focus from the input, which closes the list before the click arrives -->
+    <ul *ngIf="listOpen && suggestions.length" id="address-areas" role="listbox" aria-label="Areas with this postcode" (mousedown)="$event.preventDefault()">
+      <li
+        *ngFor="let area of suggestions; index as index" [id]="'area-' + index" role="option"
+        [class.active]="index === active" [attr.aria-selected]="isChosen(area)" (click)="choose(area)"
+      >
+        <span><strong>{{ area.subdistrict }}</strong>{{ area.district }} · {{ area.province }}</span>
+        <span class="code">{{ area.postcode }}</span>
+      </li>
+      <li *ngIf="matches.length > suggestions.length" class="more" role="presentation">Enter all 5 digits to see fewer areas.</li>
+    </ul>
+    <p id="address-postcode-error" class="error"><ng-container *ngIf="errorOf(form.controls.postcode) as error; else hint">{{ error }}</ng-container></p>
+    <ng-template #hint><span class="hint" role="status">{{ postcodeHint }}</span></ng-template>
+  </div>
+
+  <div class="pair">
+    <div class="field">
+      <label for="address-province">Province</label>
+      <ms-select
+        inputId="address-province" formControlName="province" icon="pin" [options]="provinces" placeholder="Choose a province" (chosen)="onProvince()"
+        [invalid]="!!errorOf(form.controls.province)" describedBy="address-province-error"
+      ></ms-select>
+      <p id="address-province-error" class="error">{{ errorOf(form.controls.province) }}</p>
+    </div>
+    <div class="field">
+      <label for="address-district">District</label>
+      <ms-select
+        inputId="address-district" formControlName="district" icon="pin" [options]="districts" [placeholder]="form.value.province ? 'Choose a district' : 'Choose the province first'" (chosen)="onDistrict()"
+        [invalid]="!!errorOf(form.controls.district)" describedBy="address-district-error"
+      ></ms-select>
+      <p id="address-district-error" class="error">{{ errorOf(form.controls.district) }}</p>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="address-subdistrict">Subdistrict</label>
+    <ms-select
+      inputId="address-subdistrict" formControlName="subdistrict" icon="pin" [options]="subdistricts" [placeholder]="form.value.district ? 'Choose a subdistrict' : 'Choose the district first'" (chosen)="onSubdistrict()"
+      [invalid]="!!errorOf(form.controls.subdistrict)" describedBy="address-subdistrict-error"
+    ></ms-select>
+    <p id="address-subdistrict-error" class="error">{{ errorOf(form.controls.subdistrict) }}</p>
+  </div>
+
+  <div class="field">
+    <label for="address-street">House number, building, soi and road</label>
+    <input
+      id="address-street" type="text" maxlength="200" placeholder="123/45 อาคารเอ ชั้น 2 ซอยพหลโยธิน 5" autocomplete="off" msTyping="words" formControlName="street"
+      [attr.aria-invalid]="!!errorOf(form.controls.street)" aria-describedby="address-street-error"
+    />
+    <p id="address-street-error" class="error">{{ errorOf(form.controls.street) }}</p>
+  </div>
+
+  <p *ngIf="summary" class="summary" role="status"><ms-icon name="check"></ms-icon><span>{{ summary }}</span></p>
+</ng-container>

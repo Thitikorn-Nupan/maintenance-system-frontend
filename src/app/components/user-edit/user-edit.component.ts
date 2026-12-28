@@ -1,7 +1,7 @@
 import {Component, ElementRef, OnDestroy, OnInit} from '@angular/core';
 import {FormControl, FormGroup, ValidatorFn} from "@angular/forms";
 import {WebStorageService} from "../../services/web-storage.service";
-import {email, errorOf, newPassword, optional, pastDate, phoneNumber, required, today} from "../../validation/validators";
+import {email, errorOf, newPassword, optional, pastDate, phoneNumber, required, today, INVALID_FIELD} from "../../validation/validators";
 
 type Part = 'photo' | 'details' | 'email' | 'password'
 
@@ -92,7 +92,7 @@ export class UserEditComponent implements OnInit, OnDestroy {
     this.checked = null
     form.markAllAsTouched()
     if (form.invalid) {
-      this.host.nativeElement.querySelector<HTMLElement>(`#${part} input.ng-invalid`)?.focus()
+      this.host.nativeElement.querySelector(`#${part}`)?.querySelector<HTMLElement>(INVALID_FIELD)?.focus()
       return
     }
     this.checked = part // the request goes here, with alertOn() like the other forms

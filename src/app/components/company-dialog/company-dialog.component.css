@@ -1,0 +1,53 @@
+.address {
+  margin-bottom: 24px;
+  padding: 16px;
+  border: 1px solid var(--ms-line);
+  border-radius: 12px;
+  background: #f8faf6;
+}
+
+.address-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.address-head p {
+  color: var(--ms-muted);
+}
+
+.address-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #e5eddf;
+}
+
+:host h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.old-address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.old-address p {
+  flex: 1 1 240px;
+}
+
+.old-address + ms-thai-address {
+  display: block;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ms-line);
+}

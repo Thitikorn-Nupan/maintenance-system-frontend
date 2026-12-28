@@ -1,0 +1,36 @@
+<div (keydown)="onKeydown($event)">
+  <button
+    #control class="control" type="button" role="combobox" aria-haspopup="listbox" [id]="inputId" [disabled]="disabled"
+    [attr.aria-expanded]="isOpen" [attr.aria-controls]="inputId + '-list'" [attr.aria-invalid]="invalid" [attr.aria-describedby]="describedBy || null"
+    [attr.aria-activedescendant]="isOpen && active >= 0 ? inputId + '-' + active : null"
+    (click)="toggle()"
+  >
+    <ms-icon *ngIf="icon" [name]="icon"></ms-icon>
+    <span *ngIf="selected as option; else empty" class="text">{{ option.label }}<span *ngIf="option.note" class="note"> · {{ option.note }}</span></span>
+    <ng-template #empty><span class="text unset">{{ placeholder }}</span></ng-template>
+    <ms-icon class="arrow" name="chevron"></ms-icon>
+  </button>
+
+  <div #panel class="panel" popover="manual" (mousedown)="onMousedown($event)">
+    <ng-container *ngIf="isOpen">
+      <div *ngIf="hasSearch" class="search">
+        <ms-icon name="search"></ms-icon>
+        <input
+          #search type="text" placeholder="Search" aria-label="Search the list" autocomplete="off" [attr.aria-controls]="inputId + '-list'"
+          [attr.aria-activedescendant]="active >= 0 ? inputId + '-' + active : null" (input)="onSearch(search.value)"
+        />
+      </div>
+      <ul role="listbox" [id]="inputId + '-list'" [attr.aria-label]="placeholder">
+        <li
+          *ngFor="let option of shown; index as index" role="option" [id]="inputId + '-' + index"
+          [class.active]="index === active" [attr.aria-selected]="option.value === value" (click)="choose(option)"
+        >
+          <span class="text">{{ option.label }}</span>
+          <span *ngIf="option.note" class="note">{{ option.note }}</span>
+          <ms-icon *ngIf="option.value === value" name="check"></ms-icon>
+        </li>
+      </ul>
+      <p *ngIf="!shown.length" class="nothing" role="status">{{ options.length ? 'Nothing matches your search.' : placeholder }}</p>
+    </ng-container>
+  </div>
+</div>

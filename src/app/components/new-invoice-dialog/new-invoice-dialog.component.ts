@@ -11,7 +11,7 @@ import {UserService} from "../../services/user.service";
 import {jobDays} from "../../utils/job-days";
 import {matchesSearch} from "../../utils/matches-search";
 import {typeIcon} from "../../utils/type-icon";
-import {dateOrder, errorOf, positiveNumber, required, today, toNumber} from "../../validation/validators";
+import {dateOrder, errorOf, positiveNumber, required, today, toNumber, INVALID_FIELD} from "../../validation/validators";
 import {DialogComponent} from "../dialog/dialog.component";
 
 const chosen = (message: string): ValidatorFn => control => control.value === null ? {message} : null
@@ -118,7 +118,7 @@ export class NewInvoiceDialogComponent implements OnInit {
     if (this.form.invalid) {
       const {uid, pid, cid} = this.form.controls
       this.focus(uid.invalid ? '#resident-search' : pid.invalid ? '.work-types input' : cid.invalid ? '.companies input, .companies a'
-        : this.host.nativeElement.querySelector('.field .ng-invalid') ? '.field .ng-invalid' : '#new-date-end') // only the order of the dates is wrong
+        : this.host.nativeElement.querySelector(INVALID_FIELD) ? INVALID_FIELD : '#new-date-end') // only the order of the dates is wrong
       return
     }
     const {uid, pid, cid, cost, dateStart, dateEnd, description} = this.form.getRawValue()

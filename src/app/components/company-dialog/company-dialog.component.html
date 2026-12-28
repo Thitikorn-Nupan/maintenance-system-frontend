@@ -23,14 +23,20 @@
         />
         <p id="company-phone-error" class="error">{{ errorOf(form.controls.phone) }}</p>
       </div>
-      <div class="field">
-        <label for="company-address">Address</label>
-        <input
-          id="company-address" type="text" maxlength="200" msTyping="words" formControlName="address"
-          [attr.aria-invalid]="!!errorOf(form.controls.address)" aria-describedby="company-address-error"
-        />
-        <p id="company-address-error" class="error">{{ errorOf(form.controls.address) }}</p>
-      </div>
+      <section class="address" aria-labelledby="company-address-title">
+        <div class="address-head">
+          <span class="address-icon"><ms-icon name="pin"></ms-icon></span>
+          <div>
+            <h3 id="company-address-title">Address</h3>
+            <p>{{ keepsAddress ? 'Saved as one line, from before the address had its own fields.' : 'Start with the postcode, then choose the area.' }}</p>
+          </div>
+        </div>
+        <div *ngIf="oldAddress" class="old-address">
+          <p><span *ngIf="!keepsAddress">Saved now: </span>{{ oldAddress }}</p>
+          <button class="action" type="button" [disabled]="saving" (click)="keepsAddress ? changeAddress() : keepAddress()">{{ keepsAddress ? 'Change address' : 'Keep this address' }}</button>
+        </div>
+        <ms-thai-address *ngIf="!keepsAddress" [form]="form.controls.address"></ms-thai-address>
+      </section>
       <fieldset class="field" aria-describedby="company-types-error">
         <legend>Types of work this company does</legend>
         <p class="context">A new invoice only offers the companies that do the chosen type of work.</p>

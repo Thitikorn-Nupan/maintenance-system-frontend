@@ -7,7 +7,7 @@ import {WebStorageService} from "../../services/web-storage.service";
 import {DialogComponent} from "../dialog/dialog.component";
 import {jobDays} from "../../utils/job-days";
 import {typeIcon} from "../../utils/type-icon";
-import {dateOrder, errorOf, positiveNumber, required, toNumber} from "../../validation/validators";
+import {dateOrder, errorOf, positiveNumber, required, toNumber, INVALID_FIELD} from "../../validation/validators";
 
 type Mode = 'view' | 'edit' | 'pdf'
 
@@ -85,7 +85,7 @@ export class InvoiceDialogComponent implements OnInit {
     this.form.markAllAsTouched()
     if (this.form.invalid) {
       const form = this.host.nativeElement
-      const field = form.querySelector<HTMLElement>('input.ng-invalid, textarea.ng-invalid')
+      const field = form.querySelector<HTMLElement>(INVALID_FIELD)
         ?? form.querySelector<HTMLElement>('#invoice-date-end') // only the order of the dates is wrong
       field?.focus()
       return

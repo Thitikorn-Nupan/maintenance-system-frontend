@@ -1,0 +1,103 @@
+.postcode {
+  position: relative;
+  margin-top: 4px;
+}
+
+.postcode input {
+  margin: 0;
+  padding-right: 44px;
+  font-variant-numeric: tabular-nums;
+}
+
+.postcode ms-icon {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  color: var(--ms-muted);
+  pointer-events: none;
+}
+
+ul {
+  max-height: 264px;
+  margin: 6px 0 0;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--ms-line);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 10px 28px #14291e24;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  color: var(--ms-muted);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+li:hover, li.active, li[aria-selected="true"] {
+  background: #e5eddf;
+}
+
+li.active {
+  outline: 2px solid var(--ms-focus);
+}
+
+li strong {
+  display: block;
+  color: var(--ms-ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+li.more {
+  background: none;
+  cursor: default;
+}
+
+.code {
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  color: var(--ms-muted);
+}
+
+.summary {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: #e5eddf;
+}
+
+.load-failed {
+  margin: 0 0 12px;
+  color: #a8402c;
+}
+
+.retry {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+}
+
+input:focus-visible, button:focus-visible {
+  outline: 3px solid var(--ms-focus);
+  outline-offset: 2px;
+}
+
+/* styles.css makes everything bold */
+p, span, input {
+  font-weight: 400;
+}

@@ -1,0 +1,32 @@
+<input
+  #control class="control" type="text" [id]="inputId" placeholder="dd/mm/yyyy" maxlength="10" autocomplete="off" [value]="text" [disabled]="disabled"
+  [readOnly]="touchScreen" [attr.aria-invalid]="invalid" [attr.aria-describedby]="describedBy || null"
+  (input)="onText(control.value)" (blur)="tidy()" (click)="openCalendar()" (keydown)="onInputKeydown($event)"
+/>
+<button class="open" type="button" aria-label="Open the calendar" [attr.aria-expanded]="isOpen" [disabled]="disabled" (click)="toggle()"><ms-icon name="calendar"></ms-icon></button>
+
+<!-- mousedown would take the focus from the field -->
+<div #panel class="panel" popover="manual" role="dialog" aria-label="Choose a date" (mousedown)="$event.preventDefault()">
+  <ng-container *ngIf="isOpen">
+    <div class="head">
+      <button class="turn previous" type="button" aria-label="Previous" (click)="turnPage(-1)"><ms-icon name="chevron"></ms-icon></button>
+      <button class="title" type="button" [attr.aria-label]="title + (view === 'days' ? ', choose a year' : ', back to the days')" (click)="switchView()">
+        {{ title }}<ms-icon name="chevron" [class.up]="view !== 'days'"></ms-icon>
+      </button>
+      <button class="turn next" type="button" aria-label="Next" (click)="turnPage(1)"><ms-icon name="chevron"></ms-icon></button>
+    </div>
+    <div *ngIf="view === 'days'" class="weekdays" aria-hidden="true"><span *ngFor="let day of weekdays">{{ day }}</span></div>
+    <div class="cells" [class]="view" (keydown)="onCellKeydown($event)">
+      <button
+        *ngFor="let cell of cells" class="cell" type="button" [tabindex]="isAt(cell, cursorValue) ? 0 : -1"
+        [class.outside]="cell.outside" [class.today]="isAt(cell, today)"
+        [attr.aria-label]="cell.name" [attr.aria-pressed]="isAt(cell, value)" [attr.aria-disabled]="isDisabled(cell.value)"
+        (click)="choose(cell)"
+      >{{ cell.label }}</button>
+    </div>
+    <div class="foot">
+      <button *ngIf="clearable && text" type="button" (click)="set('')">Clear</button>
+      <button *ngIf="!isDisabled(today)" class="now" type="button" (click)="set(today)">Today</button>
+    </div>
+  </ng-container>
+</div>

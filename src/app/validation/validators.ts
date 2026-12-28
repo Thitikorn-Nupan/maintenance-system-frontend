@@ -7,6 +7,9 @@ import {AbstractControl, ValidationErrors, ValidatorFn} from "@angular/forms";
  *   <p class="error">{{ errorOf(form.controls.cost) }}</p>
  */
 
+/** Finds the first field to correct. The date and dropdown fields are components, with the real field inside */
+export const INVALID_FIELD = 'input.ng-invalid, textarea.ng-invalid, ms-date.ng-invalid input, ms-select.ng-invalid button'
+
 /** The message for a field the user has already visited, or '' while there is nothing to tell */
 export const errorOf = (control: AbstractControl): string =>
   control.touched ? control.errors?.['message'] ?? '' : ''
