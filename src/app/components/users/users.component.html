@@ -1,0 +1,90 @@
+<main class="page">
+  <h1>Users</h1>
+  <p class="intro">Everyone in the system. Add an email and a password to a resident so that they can log in and see their own invoices.</p>
+
+  <div *ngIf="!users && !loadFailed" class="message" role="status">
+    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading users…
+  </div>
+
+  <div *ngIf="loadFailed" class="message" role="alert">
+    <p>The users could not be loaded. Check your connection and try again.</p>
+    <button class="action" type="button" (click)="loadUsers()">Try again</button>
+  </div>
+
+  <ng-container *ngIf="users && !loadFailed">
+    <div class="filters">
+      <label class="search">
+        <ms-icon name="search"></ms-icon>
+        <span class="visually-hidden">Search users</span>
+        <input type="search" placeholder="Name, room, phone or email" [(ngModel)]="searchText" (ngModelChange)="page = 1"/>
+      </label>
+      <button class="action" type="button" (click)="openForm(null)">
+        <ms-icon name="plus"></ms-icon>New user
+      </button>
+    </div>
+
+    <ng-container *ngIf="visibleUsers as shown">
+      <p class="result-count" role="status">{{ shown.length }} {{ shown.length === 1 ? 'user' : 'users' }}</p>
+
+      <div *ngIf="!shown.length" class="message">
+        <p>No user matches this search.</p>
+        <button class="action" type="button" (click)="searchText = ''; page = 1">Clear search</button>
+      </div>
+
+      <ng-container *ngIf="shown.length">
+        <ul #list class="records">
+          <li *ngFor="let user of pageOf(shown, page); trackBy: userId" class="record record-row">
+            <span class="record-icon"><ms-icon name="user"></ms-icon></span>
+            <div class="record-heading">
+              <h2 class="record-name">{{ user.fullname }}</h2>
+              <div class="record-tags">
+                <span *ngIf="user.authorities === 'admin'" class="fact fact-strong">Administrator</span>
+                <span *ngIf="user.roomNumber" class="fact"><ms-icon name="door"></ms-icon>Room {{ user.roomNumber }}</span>
+                <span *ngIf="user.birthday" class="fact"><ms-icon name="cake"></ms-icon>{{ user.birthday | date: 'd MMM y' }}</span>
+                <span class="fact"><ms-icon name="mail"></ms-icon>{{ user.email || 'No login yet' }}</span>
+              </div>
+            </div>
+            <div class="record-actions">
+              <a *ngIf="user.phone" class="action" [href]="'tel:' + user.phone">
+                <ms-icon name="phone"></ms-icon>{{ user.phone }}
+              </a>
+              <button class="action" type="button" (click)="openForm(user)" [attr.aria-label]="'Edit ' + user.fullname">
+                <ms-icon name="edit"></ms-icon>Edit
+              </button>
+              <button *ngIf="user.authorities !== 'admin'" class="action danger" type="button" (click)="userToDelete = user" [attr.aria-label]="'Delete ' + user.fullname">
+                <ms-icon name="trash"></ms-icon>Delete
+              </button>
+            </div>
+          </li>
+        </ul>
+        <ms-pagination [total]="shown.length" [(page)]="page" [list]="list"></ms-pagination>
+      </ng-container>
+    </ng-container>
+  </ng-container>
+</main>
+
+<ms-user-dialog
+  *ngIf="formOpen"
+  [user]="editedUser"
+  (saved)="onSaved()"
+  (closed)="closeForm()"
+></ms-user-dialog>
+
+<pop-up
+  [visible]="userToDelete !== null"
+  headerTitle="Delete this user?"
+  iconMode="CONFIRM"
+  [body]="(userToDelete?.fullname ?? '') + ', their login and every invoice recorded for them will be deleted. This cannot be undone.'"
+  okLabel="Delete"
+  (closeEvent)="userToDelete = null"
+  (okEvent)="confirmDelete()">
+</pop-up>
+
+<pop-up
+  [visible]="deleteError !== ''"
+  headerTitle="User not deleted"
+  iconMode="ERROR"
+  [body]="deleteError"
+  (closeEvent)="deleteError = ''"
+  (okEvent)="deleteError = ''">
+</pop-up>

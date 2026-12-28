@@ -1,0 +1,87 @@
+<ms-dialog
+  icon="user"
+  [heading]="user ? 'Edit user' : 'New user'"
+  [subheading]="user ? user.fullname + ', ID ' + user.id : 'Add a person living in the dormitory'"
+  (leave)="leave()"
+  (closed)="closed.emit()"
+>
+  <div class="body">
+    <form id="user-form" [formGroup]="form" (ngSubmit)="save()" autocomplete="off" novalidate>
+      <div class="field">
+        <label for="user-fullname">Full name</label>
+        <input
+          id="user-fullname" type="text" maxlength="100" msTyping="words" formControlName="fullname"
+          [attr.aria-invalid]="!!errorOf(form.controls.fullname)" aria-describedby="user-fullname-error"
+        />
+        <p id="user-fullname-error" class="error">{{ errorOf(form.controls.fullname) }}</p>
+      </div>
+      <div class="pair">
+        <div class="field">
+          <label for="user-room">Room</label>
+          <input
+            id="user-room" type="text" placeholder="7/16" msTyping="no-spaces" formControlName="roomNumber"
+            [attr.aria-invalid]="!!errorOf(form.controls.roomNumber)" aria-describedby="user-room-error"
+          />
+          <p id="user-room-error" class="error">{{ errorOf(form.controls.roomNumber) }}</p>
+        </div>
+        <div class="field">
+          <label for="user-phone">Phone</label>
+          <input
+            id="user-phone" type="tel" maxlength="12" placeholder="0812345678" msTyping="no-spaces" formControlName="phone"
+            [attr.aria-invalid]="!!errorOf(form.controls.phone)" aria-describedby="user-phone-error"
+          />
+          <p id="user-phone-error" class="error">{{ errorOf(form.controls.phone) }}</p>
+        </div>
+      </div>
+      <div class="pair">
+        <div class="field">
+          <label for="user-birthday">Birthday <span class="optional">(optional)</span></label>
+          <input
+            id="user-birthday" type="date" [max]="today" formControlName="birthday"
+            [attr.aria-invalid]="!!errorOf(form.controls.birthday)" aria-describedby="user-birthday-error"
+          />
+          <p id="user-birthday-error" class="error">{{ errorOf(form.controls.birthday) }}</p>
+        </div>
+        <fieldset class="field">
+          <legend>Gender <span class="optional">(optional)</span></legend>
+          <div class="choices">
+            <label><input type="radio" name="gender" value="male" formControlName="gender"/>Male</label>
+            <label><input type="radio" name="gender" value="female" formControlName="gender"/>Female</label>
+          </div>
+        </fieldset>
+      </div>
+
+      <section class="login">
+        <h3>Login</h3>
+        <p class="optional">{{ user?.authorities === 'admin' ? 'What this administrator logs in with.' : 'Lets this person log in and see their own invoices. Leave empty for no login.' }}</p>
+        <div class="field">
+          <label for="user-email">Email</label>
+          <input
+            id="user-email" type="text" inputmode="email" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false"
+            msTyping="no-spaces" formControlName="email"
+            [attr.aria-invalid]="!!errorOf(form.controls.email) || (form.touched && !!form.errors)" aria-describedby="user-email-error"
+          />
+          <p id="user-email-error" class="error">{{ errorOf(form.controls.email) || errorOf(form) }}</p>
+        </div>
+        <ms-password-field
+          fieldId="user-password" autocomplete="new-password" [control]="form.controls.password"
+          [label]="user?.email ? 'New password' : 'Password'"
+          [hint]="user?.email ? 'Leave empty to keep the current password' : 'At least 8 characters'"
+        ></ms-password-field>
+      </section>
+    </form>
+  </div>
+
+  <footer>
+    <ng-container *ngIf="!askDiscard; else discard">
+      <p *ngIf="addError" class="question" role="alert">User not added. {{ addError }}</p>
+      <button class="action" type="button" [disabled]="saving" (click)="leave()">Cancel</button>
+      <button class="action primary" type="submit" form="user-form" [disabled]="saving">{{ saving ? 'Saving…' : user ? 'Save changes' : 'Add user' }}</button>
+    </ng-container>
+    <ng-template #discard>
+      <p class="question" role="alert">Discard your changes?</p>
+      <button class="action" type="button" (click)="askDiscard = false">Keep editing</button>
+      <button class="action danger" type="button" (click)="closeNow()">Discard</button>
+    </ng-template>
+  </footer>
+</ms-dialog>

@@ -1,0 +1,48 @@
+<main class="page">
+  <h1>My invoices</h1>
+  <p class="intro">Maintenance work done in your room and what it cost.</p>
+
+  <div *ngIf="state === 'loading'" class="message" role="status">
+    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading your invoices…
+  </div>
+
+  <div *ngIf="state === 'error'" class="message" role="alert">
+    <p>Your invoices could not be loaded. Check your connection and try again.</p>
+    <button class="action" type="button" (click)="load()">Try again</button>
+  </div>
+
+  <div *ngIf="state === 'ready' && !invoices.length" class="message">
+    <p>There are no invoices for you yet. If you expected to see one, ask the dormitory office to check your account.</p>
+  </div>
+
+  <table *ngIf="state === 'ready' && invoices.length">
+    <thead>
+      <tr>
+        <th scope="col">Invoice</th>
+        <th scope="col">Type of work</th>
+        <th scope="col">Work and materials</th>
+        <th scope="col">Work period</th>
+        <th scope="col">Company</th>
+        <th scope="col" class="number">Cost</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let invoice of invoices">
+        <ng-container *ngIf="invoice.invoiceDetail as detail">
+          <td data-label="Invoice"><div><strong>{{ invoice.iId }}</strong><span class="muted">{{ invoice.dateCreate | date: 'd MMM y' }}</span></div></td>
+          <td data-label="Type of work"><div class="type-of-work"><ms-icon [name]="typeIcon(detail.problem.type)" [ngClass]="typeIcon(detail.problem.type)"></ms-icon>{{ detail.problem.type }}</div></td>
+          <td data-label="Work and materials"><div class="description">{{ detail.description?.trim() || 'No description' }}</div></td>
+          <td data-label="Work period"><div>{{ detail.dateStart | date: 'd MMM y' }} – {{ detail.dateEnd | date: 'd MMM y' }}</div></td>
+          <td data-label="Company"><div>{{ detail.company.name }}<span class="muted">{{ detail.company.cPhone }}</span></div></td>
+          <td data-label="Cost" class="number"><strong>฿{{ detail.cost | number }}</strong></td>
+        </ng-container>
+      </tr>
+    </tbody>
+    <tfoot>
+      <tr>
+        <th scope="row" colspan="5">Total of {{ invoices.length }} {{ invoices.length === 1 ? 'invoice' : 'invoices' }}</th>
+        <td class="number"><strong>฿{{ total | number }}</strong></td>
+      </tr>
+    </tfoot>
+  </table>
+</main>

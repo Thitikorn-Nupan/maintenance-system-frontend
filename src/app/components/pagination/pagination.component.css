@@ -1,0 +1,64 @@
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 16px;
+}
+
+p {
+  margin: 0;
+  color: var(--ms-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.number {
+  justify-content: center;
+  min-width: 44px;
+  padding: 8px;
+  border-color: var(--ms-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.number[aria-current] {
+  border-color: var(--ms-ink);
+  background: var(--ms-ink);
+  color: #fff;
+}
+
+.action:disabled {
+  opacity: .45;
+}
+
+.action:disabled:hover {
+  background: #fff;
+}
+
+.previous ms-icon {
+  transform: rotate(90deg);
+}
+
+.next ms-icon {
+  transform: rotate(-90deg);
+}
+
+.gap {
+  min-width: 20px;
+  text-align: center;
+}
+
+/* The buttons shrink together, so that they fit on one line on every phone */
+@media (max-width: 640px) {
+  nav { flex-direction: column; }
+  .buttons { justify-content: center; gap: 4px; width: 100%; }
+  .buttons .action { flex: 0 1 44px; justify-content: center; min-width: 0; padding: 8px 0; }
+  .word { display: none; }
+  .gap { min-width: 12px; }
+}

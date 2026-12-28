@@ -1,9 +1,0 @@
-.btn {
-  transition: .3s ;
-
-}
-.btn:hover{
-  transition:ease-in-out .1s;
-  font-size: 15px;
-}
-

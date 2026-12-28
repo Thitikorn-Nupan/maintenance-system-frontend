@@ -1,0 +1,138 @@
+<ms-dialog
+  icon="invoice"
+  heading="New invoice"
+  subheading="Bill a resident for maintenance work"
+  (leave)="leave()"
+  (closed)="closed.emit()"
+>
+  <div class="body">
+    <p *ngIf="state === 'loading'" role="status">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading residents and companies…
+    </p>
+
+    <div *ngIf="state === 'error'" role="alert">
+      <p>The residents and companies could not be loaded. Check your connection and try again.</p>
+      <div class="buttons"><button class="action" type="button" (click)="load()">Try again</button></div>
+    </div>
+
+    <form *ngIf="state === 'ready'" id="new-invoice-form" [formGroup]="form" (ngSubmit)="save()" autocomplete="off" novalidate>
+      <!-- Resident -->
+      <fieldset>
+        <legend>Resident</legend>
+        <div *ngIf="resident as person; else pickResident" class="chosen">
+          <ms-icon name="user"></ms-icon>
+          <span class="person"><strong>{{ person.fullname }}</strong><span class="muted">{{ person.roomNumber ? 'Room ' + person.roomNumber : 'No room yet' }}</span></span>
+          <button class="action" type="button" [disabled]="saving" (click)="chooseResident(null)">Change</button>
+        </div>
+        <ng-template #pickResident>
+          <label class="search">
+            <ms-icon name="search"></ms-icon>
+            <span class="visually-hidden">Search residents</span>
+            <input
+              id="resident-search" type="search" placeholder="Name, room or phone"
+              [(ngModel)]="searchText" [ngModelOptions]="{standalone: true}" (keydown.enter)="$event.preventDefault()"
+              aria-describedby="new-resident-error"
+            />
+          </label>
+          <ul class="residents">
+            <li *ngFor="let user of visibleResidents">
+              <button type="button" (click)="chooseResident(user.id)">
+                <strong>{{ user.fullname }}</strong><span class="muted">{{ user.roomNumber ? 'Room ' + user.roomNumber : 'No room yet' }}</span>
+              </button>
+            </li>
+            <li *ngIf="!visibleResidents.length" class="nobody">{{ residents.length ? 'No resident matches this search.' : 'There are no residents yet. Add one on the Users page.' }}</li>
+          </ul>
+        </ng-template>
+        <p id="new-resident-error" class="error">{{ errorOf(form.controls.uid) }}</p>
+      </fieldset>
+
+      <!-- Type of work -->
+      <fieldset aria-describedby="new-type-error">
+        <legend>Type of work</legend>
+        <div class="choices work-types">
+          <label *ngFor="let type of types">
+            <input type="radio" name="pid" [value]="type.pid" formControlName="pid" (change)="onTypeChosen()"/>
+            <ms-icon [name]="typeIcon(type.type)" [ngClass]="typeIcon(type.type)"></ms-icon>{{ type.type }}
+          </label>
+        </div>
+        <p id="new-type-error" class="error">{{ errorOf(form.controls.pid) }}</p>
+      </fieldset>
+
+      <!-- Company -->
+      <fieldset aria-describedby="new-company-error">
+        <legend>Company</legend>
+        <p *ngIf="!type" class="muted">Choose a type of work to see the companies that do it.</p>
+        <ng-container *ngIf="type">
+          <p *ngIf="!matchingCompanies.length" class="companies">
+            No company does {{ type.type | lowercase }} yet. <a routerLink="/companies">Add this type of work to a company</a>
+          </p>
+          <div class="choices companies">
+            <label *ngFor="let company of matchingCompanies">
+              <input type="radio" name="cid" [value]="company.cid" formControlName="cid"/>
+              <span class="person"><span>{{ company.name }}</span><span class="muted">{{ company.cPhone }}</span></span>
+            </label>
+          </div>
+        </ng-container>
+        <p id="new-company-error" class="error">{{ type ? errorOf(form.controls.cid) : '' }}</p>
+      </fieldset>
+
+      <!-- Cost and work -->
+      <div class="field">
+        <label for="new-cost">Total cost</label>
+        <div class="money">
+          <span aria-hidden="true">฿</span>
+          <input
+            id="new-cost" type="text" inputmode="numeric" msTyping="no-spaces" formControlName="cost"
+            [attr.aria-invalid]="!!errorOf(form.controls.cost)" aria-describedby="new-cost-error"
+          />
+        </div>
+        <p id="new-cost-error" class="error">{{ errorOf(form.controls.cost) }}</p>
+      </div>
+
+      <div class="pair">
+        <div class="field">
+          <label for="new-date-start">Start date</label>
+          <input
+            id="new-date-start" type="date" formControlName="dateStart"
+            [attr.aria-invalid]="!!errorOf(form.controls.dateStart)" aria-describedby="new-start-error"
+          />
+          <p id="new-start-error" class="error">{{ errorOf(form.controls.dateStart) }}</p>
+        </div>
+        <div class="field">
+          <label for="new-date-end">End date</label>
+          <input
+            id="new-date-end" type="date" formControlName="dateEnd" [min]="form.controls.dateStart.value"
+            [attr.aria-invalid]="!!form.errors || !!errorOf(form.controls.dateEnd)" aria-describedby="new-end-error"
+          />
+          <p id="new-end-error" class="error">
+            {{ form.errors?.['message'] ?? errorOf(form.controls.dateEnd) }}
+            <span *ngIf="jobDays(form.controls.dateStart.value, form.controls.dateEnd.value) as days" class="muted">{{ days }} {{ days === 1 ? 'day' : 'days' }} of work</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="new-description">Work and materials</label>
+        <p id="new-description-hint" class="muted">Put each item on its own line.</p>
+        <textarea
+          id="new-description" rows="4" msTyping="words" formControlName="description"
+          [attr.aria-invalid]="!!errorOf(form.controls.description)" aria-describedby="new-description-hint new-description-error"
+        ></textarea>
+        <p id="new-description-error" class="error">{{ errorOf(form.controls.description) }}</p>
+      </div>
+    </form>
+  </div>
+
+  <footer>
+    <ng-container *ngIf="!askDiscard; else discard">
+      <p *ngIf="failure" class="question" role="alert">Invoice not created. {{ failure }}</p>
+      <button class="action" type="button" [disabled]="saving" (click)="leave()">Cancel</button>
+      <button class="action primary" type="submit" form="new-invoice-form" [disabled]="saving || state !== 'ready'">{{ saving ? 'Creating…' : 'Create invoice' }}</button>
+    </ng-container>
+    <ng-template #discard>
+      <p class="question" role="alert">Discard this invoice?</p>
+      <button class="action" type="button" (click)="askDiscard = false">Keep editing</button>
+      <button class="action danger" type="button" (click)="closeNow()">Discard</button>
+    </ng-template>
+  </footer>
+</ms-dialog>

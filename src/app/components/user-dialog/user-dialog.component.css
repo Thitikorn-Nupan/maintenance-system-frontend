@@ -1,0 +1,20 @@
+.optional {
+  color: var(--ms-muted);
+  font-weight: 400;
+}
+
+.login {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ms-line);
+}
+
+:host .login h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.login .field {
+  margin-top: 12px;
+}

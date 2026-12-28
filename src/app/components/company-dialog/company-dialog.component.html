@@ -1,0 +1,61 @@
+<ms-dialog
+  icon="building"
+  [heading]="company ? 'Edit company' : 'New company'"
+  [subheading]="company ? company.name + ', ID ' + company.cid : 'Add a company that does maintenance work'"
+  (leave)="leave()"
+  (closed)="closed.emit()"
+>
+  <div class="body">
+    <form id="company-form" [formGroup]="form" (ngSubmit)="save()" autocomplete="off" novalidate>
+      <div class="field">
+        <label for="company-name">Company name</label>
+        <input
+          id="company-name" type="text" maxlength="100" msTyping="words" formControlName="name"
+          [attr.aria-invalid]="!!errorOf(form.controls.name)" aria-describedby="company-name-error"
+        />
+        <p id="company-name-error" class="error">{{ errorOf(form.controls.name) }}</p>
+      </div>
+      <div class="field">
+        <label for="company-phone">Phone</label>
+        <input
+          id="company-phone" type="tel" maxlength="12" placeholder="0812345678" msTyping="no-spaces" formControlName="phone"
+          [attr.aria-invalid]="!!errorOf(form.controls.phone)" aria-describedby="company-phone-error"
+        />
+        <p id="company-phone-error" class="error">{{ errorOf(form.controls.phone) }}</p>
+      </div>
+      <div class="field">
+        <label for="company-address">Address</label>
+        <input
+          id="company-address" type="text" maxlength="200" msTyping="words" formControlName="address"
+          [attr.aria-invalid]="!!errorOf(form.controls.address)" aria-describedby="company-address-error"
+        />
+        <p id="company-address-error" class="error">{{ errorOf(form.controls.address) }}</p>
+      </div>
+      <fieldset class="field" aria-describedby="company-types-error">
+        <legend>Types of work this company does</legend>
+        <p class="context">A new invoice only offers the companies that do the chosen type of work.</p>
+        <p *ngIf="typesFailed" class="error" role="alert">The types of work could not be loaded. <button class="action" type="button" (click)="loadTypes()">Try again</button></p>
+        <div class="choices">
+          <label *ngFor="let type of types">
+            <input type="checkbox" [checked]="form.controls.pids.value.includes(type.pid)" [disabled]="saving" (change)="toggleType(type.pid)"/>
+            <ms-icon [name]="typeIcon(type.type)" [ngClass]="typeIcon(type.type)"></ms-icon>{{ type.type }}
+          </label>
+        </div>
+        <p id="company-types-error" class="error">{{ errorOf(form.controls.pids) }}</p>
+      </fieldset>
+    </form>
+  </div>
+
+  <footer>
+    <ng-container *ngIf="!askDiscard; else discard">
+      <p *ngIf="addError" class="question" role="alert">Company not added. {{ addError }}</p>
+      <button class="action" type="button" [disabled]="saving" (click)="leave()">Cancel</button>
+      <button class="action primary" type="submit" form="company-form" [disabled]="saving">{{ saving ? 'Saving…' : company ? 'Save changes' : 'Add company' }}</button>
+    </ng-container>
+    <ng-template #discard>
+      <p class="question" role="alert">Discard your changes?</p>
+      <button class="action" type="button" (click)="askDiscard = false">Keep editing</button>
+      <button class="action danger" type="button" (click)="closeNow()">Discard</button>
+    </ng-template>
+  </footer>
+</ms-dialog>

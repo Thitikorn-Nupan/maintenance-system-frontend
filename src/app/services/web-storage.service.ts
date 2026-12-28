@@ -1,7 +1,10 @@
 import {Injectable} from '@angular/core';
 import {User} from "../entities/user";
 import * as jwt_decode from "jwt-decode";
+import {ResponseLogin} from "../entities/response-login";
 import {JwtResponse} from "../entities/register/jwt-response";
+
+export type Role = 'admin' | 'user'
 
 // if i mark this @Injectable annotation
 // i don't need to create instance on own just do on constructor as (private webStorageService : WebStorageService)
@@ -35,13 +38,31 @@ export class WebStorageService {
     }
   }
 
-  /** Whether an admin is logged in with a session that has not ended yet */
-  public hasAdminSession(): boolean {
+  /** The role of whoever is logged in; null without a session, or when it has ended */
+  public role(): Role | null {
     try {
-      return this.getUserFormToken()?.authorities === 'admin' && this.getTokenExpiry()! * 1000 > Date.now()
+      const role = this.getUserFormToken()?.authorities
+      const active = this.getTokenExpiry()! * 1000 > Date.now()
+      return active && (role === 'admin' || role === 'user') ? role : null
     } catch { // not a readable token
-      return false
+      return null
     }
+  }
+
+  /** The first page after logging in */
+  public startPage(): string {
+    return this.role() === 'admin' ? '/home' : '/companies'
+  }
+
+  /** A remembered session is still there after closing the browser, until the token expires */
+  public startSession(response: ResponseLogin, remember: boolean): void {
+    this.endSession();
+    (remember ? localStorage : sessionStorage).setItem('jwtResponse', JSON.stringify(response))
+  }
+
+  public endSession(): void {
+    sessionStorage.removeItem('jwtResponse')
+    localStorage.removeItem('jwtResponse')
   }
 
   public getLocal(key: string): any {
@@ -66,7 +87,7 @@ export class WebStorageService {
   }
 
   public getSession(key: string): any {
-    const jwtResponse : JwtResponse = JSON.parse(sessionStorage.getItem(key)!)!;
+    const jwtResponse : JwtResponse = JSON.parse(sessionStorage.getItem(key) ?? localStorage.getItem(key) ?? 'null');
     if (jwtResponse) {
       return jwtResponse;
     } else {
@@ -74,13 +95,9 @@ export class WebStorageService {
     }
   }
 
-  public setSession(key: string, value: any): void {
-    sessionStorage.setItem(key, JSON.stringify(value));
-  }
-
   /** Logs out and returns to the login form */
   public clearSession() {
-    sessionStorage.clear();
+    this.endSession()
     window.location.assign('login');
   }
 }

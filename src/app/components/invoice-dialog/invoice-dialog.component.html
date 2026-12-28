@@ -48,9 +48,9 @@
       <div class="people">
         <section>
           <h3>Resident</h3>
-          <p class="name">{{ detail.member.fullname }}</p>
-          <p class="with-icon"><ms-icon name="door"></ms-icon>Room {{ detail.member.roomNumber }}</p>
-          <a *ngIf="detail.member.mPhone" class="with-icon phone" [href]="'tel:' + detail.member.mPhone"><ms-icon name="phone"></ms-icon>{{ detail.member.mPhone }}</a>
+          <p class="name">{{ detail.user.fullname }}</p>
+          <p *ngIf="detail.user.roomNumber" class="with-icon"><ms-icon name="door"></ms-icon>Room {{ detail.user.roomNumber }}</p>
+          <a *ngIf="detail.user.phone" class="with-icon phone" [href]="'tel:' + detail.user.phone"><ms-icon name="phone"></ms-icon>{{ detail.user.phone }}</a>
         </section>
         <section>
           <h3>Company</h3>
@@ -63,7 +63,7 @@
 
     <!-- Edit form -->
     <form *ngIf="detail && mode === 'edit'" id="invoice-form" [formGroup]="form" (ngSubmit)="save()" autocomplete="off" novalidate>
-      <p class="context">{{ detail.company.name }}, for {{ detail.member.fullname }} in room {{ detail.member.roomNumber }}</p>
+      <p class="context">{{ detail.company.name }}, for {{ detail.user.fullname }}{{ detail.user.roomNumber ? ' in room ' + detail.user.roomNumber : '' }}</p>
 
       <div class="field">
         <label for="invoice-cost">Total cost</label>

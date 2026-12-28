@@ -64,7 +64,7 @@ export class ProblemAndInvoiceDetailsComponent implements OnInit {
         this.state = 'ready'
       },
       error: () => {
-        if (this.webStorageService.hasAdminSession()) this.state = 'error'
+        if (this.webStorageService.role()) this.state = 'error'
         else this.webStorageService.clearSession() // the session ended while the page was open
       }
     })

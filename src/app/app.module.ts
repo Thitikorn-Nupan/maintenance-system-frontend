@@ -7,20 +7,24 @@ import {ProblemAndInvoiceDetailsComponent} from './components/problem-and-invoic
 import {HTTP_INTERCEPTORS, HttpClientModule} from "@angular/common/http";
 import {LoginComponent} from './components/login/login.component';
 import {FormsModule, ReactiveFormsModule} from "@angular/forms";
-import {MembersComponent} from './components/members/members.component';
+import {UsersComponent} from "./components/users/users.component";
 import {CompaniesComponent} from './components/companies/companies.component';
 import {InvoicesComponent} from './components/invoices/invoices.component';
 import {DialogComponent} from "./components/dialog/dialog.component";
 import {FooterComponent} from './components/footer/footer.component';
-import {CompanyEditComponent} from './components/company-edit/company-edit.component';
-import {CompanyAddComponent} from './components/company-add/company-add.component';
-import {MemberDialogComponent} from "./components/member-dialog/member-dialog.component";
+import {CompanyDialogComponent} from "./components/company-dialog/company-dialog.component";
+import {UserDialogComponent} from "./components/user-dialog/user-dialog.component";
 import {InvoicePdfComponent} from "./components/invoice-pdf/invoice-pdf.component";
 import {InvoiceDialogComponent} from './components/invoice-dialog/invoice-dialog.component';
 import {UserEditComponent} from './components/user-edit/user-edit.component';
-import {SignInComponent} from './components/sign-in/sign-in.component';
-import {InvoiceAndInvoiceDetailAddComponent} from './components/invoice-and-invoice-detail-add/invoice-and-invoice-detail-add.component';
+import {SignUpComponent} from "./components/sign-up/sign-up.component";
+import {ForgotPasswordComponent} from "./components/forgot-password/forgot-password.component";
+import {PasswordFieldComponent} from "./components/password-field/password-field.component";
+import {SocialLoginComponent} from "./components/social-login/social-login.component";
+import {MyInvoicesComponent} from "./components/my-invoices/my-invoices.component";
+import {NewInvoiceDialogComponent} from "./components/new-invoice-dialog/new-invoice-dialog.component";
 import {PopUpComponent} from "./components/pop-up/pop-up.component";
+import {PaginationComponent} from "./components/pagination/pagination.component";
 import {IconComponent} from "./components/icon/icon.component";
 import {AlertsComponent} from "./alerts/alerts.component";
 import {TypingDirective} from "./validation/typing.directive";
@@ -32,20 +36,24 @@ import {AlertInterceptor} from "./alerts/alert.interceptor";
     MenubarComponent,
     ProblemAndInvoiceDetailsComponent,
     LoginComponent,
-    MembersComponent,
+    UsersComponent,
+    MyInvoicesComponent,
     CompaniesComponent,
     InvoicesComponent,
     DialogComponent,
     FooterComponent,
-    CompanyEditComponent,
-    CompanyAddComponent,
-    MemberDialogComponent,
+    CompanyDialogComponent,
+    UserDialogComponent,
     InvoiceDialogComponent,
     InvoicePdfComponent,
     UserEditComponent,
-    SignInComponent,
-    InvoiceAndInvoiceDetailAddComponent,
+    SignUpComponent,
+    ForgotPasswordComponent,
+    PasswordFieldComponent,
+    SocialLoginComponent,
+    NewInvoiceDialogComponent,
     PopUpComponent,
+    PaginationComponent,
     IconComponent,
     AlertsComponent,
     TypingDirective

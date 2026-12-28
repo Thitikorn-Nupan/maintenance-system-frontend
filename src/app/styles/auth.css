@@ -1,0 +1,80 @@
+/* One card in the middle of the screen: log in, sign up, forgot password */
+:host {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: 32px 16px;
+  background: var(--ms-tint);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 36px 40px;
+  border: 1px solid var(--ms-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 36px #243d3514;
+}
+
+.auth-head {
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+:host h1 {
+  margin-top: 12px;
+  font-size: 28px;
+}
+
+.intro {
+  margin-top: 6px;
+}
+
+.submit, .submit:hover {
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  background: var(--ms-ink);
+  color: #fff;
+  font-weight: 600;
+}
+
+.submit:disabled {
+  opacity: .6;
+}
+
+.notice {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #e5eddf;
+}
+
+.failure {
+  background: #fbf0ed;
+  color: #8c3f2f;
+  font-weight: 600;
+}
+
+.notice ms-icon {
+  margin-top: 3px;
+}
+
+.auth-switch {
+  margin: 20px 0 0;
+  text-align: center;
+}
+
+.link {
+  display: inline-block;
+  padding: 10px 0;
+  color: inherit;
+  font-weight: 600;
+}
+
+@media (max-width: 480px) {
+  .auth-card { padding: 28px 20px; }
+}

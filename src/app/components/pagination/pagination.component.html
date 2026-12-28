@@ -1,0 +1,18 @@
+<nav *ngIf="pages > 1" aria-label="Pages">
+  <p role="status">Showing {{ first }}{{ last > first ? '–' + last : '' }} of {{ total }}</p>
+  <div class="buttons">
+    <button class="action previous" type="button" [disabled]="current === 1" (click)="goTo(current - 1)" aria-label="Previous page">
+      <ms-icon name="chevron"></ms-icon><span class="word">Previous</span>
+    </button>
+    <ng-container *ngFor="let page of buttons">
+      <button
+        *ngIf="page !== null; else gap" class="action number" type="button"
+        [attr.aria-current]="page === current ? 'page' : null" [attr.aria-label]="'Page ' + page" (click)="goTo(page)"
+      >{{ page }}</button>
+      <ng-template #gap><span class="gap" aria-hidden="true">…</span></ng-template>
+    </ng-container>
+    <button class="action next" type="button" [disabled]="current === pages" (click)="goTo(current + 1)" aria-label="Next page">
+      <span class="word">Next</span><ms-icon name="chevron"></ms-icon>
+    </button>
+  </div>
+</nav>

@@ -1,127 +1,115 @@
 <main class="page">
-  <h1>Invoices</h1>
-  <p class="intro">Every maintenance invoice. Open one to see the work, the resident and the company.</p>
+  <div class="top">
+    <div>
+      <h1>Invoices</h1>
+      <p class="intro">Bill residents for maintenance work, and look up what was billed.</p>
+    </div>
+    <button class="action new" type="button" (click)="formOpen = true"><ms-icon name="plus"></ms-icon>New invoice</button>
+  </div>
 
-  <div *ngIf="!invoices && !visible" class="message" role="status">
+  <div *ngIf="!invoices && !loadFailed" class="message" role="status">
     <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading invoices…
   </div>
 
-  <ng-container *ngIf="invoices">
+  <div *ngIf="loadFailed" class="message" role="alert">
+    <p>The invoices could not be loaded. Check your connection and try again.</p>
+    <button class="action" type="button" (click)="loadInvoices()">Try again</button>
+  </div>
+
+  <ng-container *ngIf="invoices && !loadFailed">
     <div class="filters">
-      <div class="types" role="group" aria-label="Type of work">
-        <button type="button" class="type" [attr.aria-pressed]="selectedType === null" (click)="selectedType = null">
-          <ms-icon name="grid"></ms-icon>All <span class="count">{{ invoices.length }}</span>
-        </button>
-        <button *ngFor="let type of types" type="button" class="type" [attr.aria-pressed]="selectedType === type.name" (click)="selectedType = type.name">
-          <ms-icon [name]="typeIcon(type.name)" [ngClass]="typeIcon(type.name)"></ms-icon>{{ type.name }} <span class="count">{{ type.count }}</span>
-        </button>
-      </div>
       <label class="search">
         <ms-icon name="search"></ms-icon>
         <span class="visually-hidden">Search invoices</span>
-        <input type="search" placeholder="Resident, room, company or invoice ID" [(ngModel)]="searchText"/>
+        <input type="search" placeholder="Resident, room, company or invoice number" [(ngModel)]="searchText" (ngModelChange)="page = 1"/>
       </label>
-      <a *ngIf="user?.authorities === 'admin'" class="action" routerLink="/invoice-form">
-        <ms-icon name="plus"></ms-icon>New invoice
-      </a>
+      <div class="types" role="group" aria-label="Type of work">
+        <button type="button" class="type" [attr.aria-pressed]="selectedType === null" (click)="selectType(null)">
+          <ms-icon name="grid"></ms-icon>All <span class="count">{{ invoices.length }}</span>
+        </button>
+        <button *ngFor="let type of types" type="button" class="type" [attr.aria-pressed]="selectedType === type.name" (click)="selectType(type.name)">
+          <ms-icon [name]="typeIcon(type.name)" [ngClass]="typeIcon(type.name)"></ms-icon>{{ type.name }} <span class="count">{{ type.count }}</span>
+        </button>
+      </div>
     </div>
 
-    <p class="visually-hidden" role="status">{{ visibleInvoices.length }} invoices shown</p>
+    <ng-container *ngIf="visibleInvoices as shown">
+      <p class="visually-hidden" role="status">{{ shown.length }} invoices shown</p>
 
-    <div *ngIf="!visibleInvoices.length" class="message">
-      <p>{{ invoices.length ? 'No invoice matches these filters.' : 'No invoices have been added yet.' }}</p>
-      <button *ngIf="invoices.length" class="action" type="button" (click)="clearFilters()">Clear filters</button>
-    </div>
+      <div *ngIf="!shown.length" class="message">
+        <p>{{ invoices.length ? 'No invoice matches these filters.' : 'No invoices have been created yet.' }}</p>
+        <button *ngIf="invoices.length" class="action" type="button" (click)="clearFilters()">Clear filters</button>
+      </div>
 
-    <ul *ngIf="visibleInvoices.length" class="records">
-      <li *ngFor="let invoice of visibleInvoices; trackBy: invoiceId" class="record">
-        <ng-container *ngIf="invoice.invoiceDetail as detail">
-          <h2>
-            <button
-              class="record-toggle"
-              type="button"
-              (click)="toggleInvoice(invoice.iId)"
-              [attr.aria-expanded]="openedInvoices.has(invoice.iId)"
-              [attr.aria-controls]="'invoice-' + invoice.iId"
-            >
-              <span class="record-icon"><ms-icon [name]="typeIcon(detail.problem.type)" [ngClass]="typeIcon(detail.problem.type)"></ms-icon></span>
-              <span class="record-heading">
-                <span class="record-name">{{ detail.problem.type }}</span>
-                <span class="record-tags">
-                  <span class="fact"><ms-icon name="invoice"></ms-icon>Invoice {{ invoice.iId }}</span>
-                  <span class="fact"><ms-icon name="door"></ms-icon>Room {{ detail.member.roomNumber }}</span>
-                  <span class="fact"><ms-icon name="building"></ms-icon>{{ detail.company.name }}</span>
-                </span>
-              </span>
-              <span class="record-facts">
-                <span class="fact fact-strong"><ms-icon name="coins"></ms-icon>฿{{ detail.cost | number }}</span>
-                <span *ngIf="invoice.dateCreate" class="fact"><ms-icon name="calendar"></ms-icon>{{ invoice.dateCreate | date: 'd MMM y' }}</span>
-              </span>
-              <ms-icon class="chevron" name="chevron"></ms-icon>
-            </button>
-          </h2>
-
-          <div *ngIf="openedInvoices.has(invoice.iId)" class="record-body" [id]="'invoice-' + invoice.iId">
-            <div class="details">
-              <section>
-                <h3>Work</h3>
-                <p>{{ detail.dateStart | date: 'd MMM y' }} – {{ detail.dateEnd | date: 'd MMM y' }}</p>
-                <p class="description">{{ detail.description || 'No description' }}</p>
-              </section>
-              <section>
-                <h3>Resident</h3>
-                <p>{{ detail.member.fullname }}</p>
-                <p>Room {{ detail.member.roomNumber }}</p>
-                <a *ngIf="detail.member.mPhone" class="phone" [href]="'tel:' + detail.member.mPhone"><ms-icon name="phone"></ms-icon>{{ detail.member.mPhone }}</a>
-              </section>
-              <section>
-                <h3>Company</h3>
-                <p>{{ detail.company.name }}</p>
-                <p>{{ detail.company.address }}</p>
-                <a *ngIf="detail.company.cPhone" class="phone" [href]="'tel:' + detail.company.cPhone"><ms-icon name="phone"></ms-icon>{{ detail.company.cPhone }}</a>
-              </section>
-            </div>
-            <div *ngIf="user?.authorities === 'admin'" class="record-actions">
-              <button class="action" type="button" (click)="openedDialog = {ivId: detail.ivId, mode: 'pdf'}" [attr.aria-label]="'Preview PDF of invoice ' + invoice.iId">
-                <ms-icon name="print"></ms-icon>PDF
-              </button>
-              <button class="action" type="button" (click)="openedDialog = {ivId: detail.ivId, mode: 'edit'}" [attr.aria-label]="'Edit invoice ' + invoice.iId">
-                <ms-icon name="edit"></ms-icon>Edit
-              </button>
-              <button class="action danger" type="button" (click)="invoiceToDelete = invoice" [attr.aria-label]="'Delete invoice ' + invoice.iId">
-                <ms-icon name="trash"></ms-icon>Delete
-              </button>
-            </div>
-          </div>
-        </ng-container>
-      </li>
-    </ul>
+      <ng-container *ngIf="shown.length">
+        <table #list>
+          <thead>
+            <tr>
+              <th scope="col">Invoice</th>
+              <th scope="col">Resident</th>
+              <th scope="col">Type of work</th>
+              <th scope="col">Company</th>
+              <th scope="col" class="number">Cost</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let invoice of pageOf(shown, page); trackBy: invoiceId" [class.just-created]="invoice.iId === newId">
+              <ng-container *ngIf="invoice.invoiceDetail as detail">
+                <td class="invoice"><span class="number-label">Invoice </span>{{ invoice.iId }}<span class="muted">{{ invoice.dateCreate | date: 'd MMM y' }}</span></td>
+                <td class="resident"><strong>{{ detail.user.fullname }}</strong><span class="muted">{{ detail.user.roomNumber ? 'Room ' + detail.user.roomNumber : 'No room yet' }}</span></td>
+                <td class="work"><div class="type-of-work"><ms-icon [name]="typeIcon(detail.problem.type)" [ngClass]="typeIcon(detail.problem.type)"></ms-icon>{{ detail.problem.type }}</div></td>
+                <td class="company">{{ detail.company.name }}</td>
+                <td class="cost number"><strong>฿{{ detail.cost | number }}</strong></td>
+                <td class="buttons">
+                  <button class="action" type="button" (click)="openedIvId = detail.ivId" [attr.aria-label]="'View invoice ' + invoice.iId">View</button>
+                  <button class="action danger" type="button" (click)="invoiceToDelete = invoice" [attr.aria-label]="'Delete invoice ' + invoice.iId"><ms-icon name="trash"></ms-icon></button>
+                </td>
+              </ng-container>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" colspan="4">Total of {{ shown.length }} {{ shown.length === 1 ? 'invoice' : 'invoices' }}</th>
+              <td class="number"><strong>฿{{ totalOf(shown) | number }}</strong></td>
+              <td class="filler"></td>
+            </tr>
+          </tfoot>
+        </table>
+        <ms-pagination [total]="shown.length" [(page)]="page" [list]="list"></ms-pagination>
+      </ng-container>
+    </ng-container>
   </ng-container>
 </main>
 
+<ms-new-invoice-dialog
+  *ngIf="formOpen"
+  (created)="loadInvoices(true)"
+  (closed)="closeForm()"
+></ms-new-invoice-dialog>
+
 <ms-invoice-dialog
-  *ngIf="openedDialog"
-  [ivId]="openedDialog.ivId"
-  [startMode]="openedDialog.mode"
+  *ngIf="openedIvId !== null"
+  [ivId]="openedIvId"
   (saved)="loadInvoices()"
-  (closed)="openedDialog = null"
+  (closed)="openedIvId = null"
 ></ms-invoice-dialog>
 
 <pop-up
   [visible]="invoiceToDelete !== null"
   headerTitle="Delete this invoice?"
   iconMode="CONFIRM"
-  [body]="'Invoice ' + (invoiceToDelete?.iId ?? '') + ' and its maintenance job will be deleted. This cannot be undone.'"
+  [body]="'Invoice ' + (invoiceToDelete?.iId ?? '') + ' for ' + (invoiceToDelete?.invoiceDetail?.user?.fullname ?? '') + ' will be deleted. This cannot be undone.'"
   okLabel="Delete"
   (closeEvent)="invoiceToDelete = null"
   (okEvent)="confirmDelete()">
 </pop-up>
 
 <pop-up
-  [visible]="visible"
-  [headerTitle]="headerTitle"
-  [iconMode]="iconMode"
-  [body]="body"
-  (closeEvent)="setCloseEvent()"
-  (okEvent)="setOkEvent()">
+  [visible]="deleteError !== ''"
+  headerTitle="Invoice not deleted"
+  iconMode="ERROR"
+  [body]="deleteError"
+  (closeEvent)="deleteError = ''"
+  (okEvent)="deleteError = ''">
 </pop-up>

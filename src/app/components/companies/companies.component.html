@@ -1,73 +1,101 @@
 <main class="page">
   <h1>Companies</h1>
-  <p class="intro">Service companies that can be called in for maintenance work.</p>
+  <p class="intro">Service companies that can be called in for maintenance work, and the types of work they do.</p>
 
-  <div *ngIf="!companies && !visible" class="message" role="status">
+  <div *ngIf="!companies && !loadFailed" class="message" role="status">
     <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading companies…
   </div>
 
-  <ng-container *ngIf="companies">
+  <div *ngIf="loadFailed" class="message" role="alert">
+    <p>The companies could not be loaded. Check your connection and try again.</p>
+    <button class="action" type="button" (click)="loadCompanies()">Try again</button>
+  </div>
+
+  <ng-container *ngIf="companies && !loadFailed">
     <div class="filters">
+      <div class="types" role="group" aria-label="Type of work">
+        <button type="button" class="type" [attr.aria-pressed]="selectedType === null" (click)="selectType(null)">
+          <ms-icon name="grid"></ms-icon>All <span class="count">{{ companies.length }}</span>
+        </button>
+        <button *ngFor="let type of types" type="button" class="type" [attr.aria-pressed]="selectedType === type.name" (click)="selectType(type.name)">
+          <ms-icon [name]="typeIcon(type.name)" [ngClass]="typeIcon(type.name)"></ms-icon>{{ type.name }} <span class="count">{{ type.count }}</span>
+        </button>
+      </div>
       <label class="search">
         <ms-icon name="search"></ms-icon>
         <span class="visually-hidden">Search companies</span>
-        <input type="search" placeholder="Name, address or phone" [(ngModel)]="searchText"/>
+        <input type="search" placeholder="Name, address or phone" [(ngModel)]="searchText" (ngModelChange)="page = 1"/>
       </label>
-      <a *ngIf="user?.authorities === 'admin'" class="action" routerLink="/company-form">
+      <button *ngIf="isAdmin" class="action" type="button" (click)="openForm(null)">
         <ms-icon name="plus"></ms-icon>New company
-      </a>
+      </button>
     </div>
 
-    <p class="result-count" role="status">{{ visibleCompanies.length }} {{ visibleCompanies.length === 1 ? 'company' : 'companies' }}</p>
+    <ng-container *ngIf="visibleCompanies as shown">
+      <p class="result-count" role="status">{{ shown.length }} {{ shown.length === 1 ? 'company' : 'companies' }}</p>
 
-    <div *ngIf="!visibleCompanies.length" class="message">
-      <p>{{ companies.length ? 'No company matches this search.' : 'No companies have been added yet.' }}</p>
-      <button *ngIf="companies.length" class="action" type="button" (click)="searchText = ''">Clear search</button>
-    </div>
+      <div *ngIf="!shown.length" class="message">
+        <p>{{ companies.length ? 'No company matches these filters.' : 'No companies have been added yet.' }}</p>
+        <button *ngIf="companies.length" class="action" type="button" (click)="clearFilters()">Clear filters</button>
+      </div>
 
-    <ul *ngIf="visibleCompanies.length" class="records">
-      <li *ngFor="let company of visibleCompanies" class="record record-row">
-        <span class="record-icon"><ms-icon name="building"></ms-icon></span>
-        <div class="record-heading">
-          <h2 class="record-name">{{ company.name }}</h2>
-          <div class="record-tags">
-            <span *ngIf="company.address" class="fact"><ms-icon name="pin"></ms-icon>{{ company.address }}</span>
-            <span>ID {{ company.cid }}</span>
-          </div>
-        </div>
-        <div class="record-actions">
-          <a *ngIf="company.cPhone" class="action" [href]="'tel:' + company.cPhone">
-            <ms-icon name="phone"></ms-icon>{{ company.cPhone }}
-          </a>
-          <ng-container *ngIf="user?.authorities === 'admin'">
-            <a class="action" routerLink="/companies/edit" [queryParams]="{cid: company.cid}" [attr.aria-label]="'Edit ' + company.name">
-              <ms-icon name="edit"></ms-icon>Edit
-            </a>
-            <button class="action danger" type="button" (click)="companyToDelete = company" [attr.aria-label]="'Delete ' + company.name">
-              <ms-icon name="trash"></ms-icon>Delete
-            </button>
-          </ng-container>
-        </div>
-      </li>
-    </ul>
+      <ng-container *ngIf="shown.length">
+        <ul #list class="records">
+          <li *ngFor="let company of pageOf(shown, page)" class="record record-row">
+            <span class="record-icon"><ms-icon name="building"></ms-icon></span>
+            <div class="record-heading">
+              <h2 class="record-name">{{ company.name }}</h2>
+              <div class="record-tags">
+                <span *ngFor="let problem of company.problems" class="fact"><ms-icon [name]="typeIcon(problem.type)" [ngClass]="typeIcon(problem.type)"></ms-icon>{{ problem.type }}</span>
+                <span *ngIf="!company.problems.length">No types of work yet</span>
+              </div>
+              <div *ngIf="company.address" class="record-tags">
+                <span class="fact"><ms-icon name="pin"></ms-icon>{{ company.address }}</span>
+              </div>
+            </div>
+            <div class="record-actions">
+              <a *ngIf="company.cPhone" class="action" [href]="'tel:' + company.cPhone">
+                <ms-icon name="phone"></ms-icon>{{ company.cPhone }}
+              </a>
+              <ng-container *ngIf="isAdmin">
+                <button class="action" type="button" (click)="openForm(company)" [attr.aria-label]="'Edit ' + company.name">
+                  <ms-icon name="edit"></ms-icon>Edit
+                </button>
+                <button class="action danger" type="button" (click)="companyToDelete = company" [attr.aria-label]="'Delete ' + company.name">
+                  <ms-icon name="trash"></ms-icon>Delete
+                </button>
+              </ng-container>
+            </div>
+          </li>
+        </ul>
+        <ms-pagination [total]="shown.length" [(page)]="page" [list]="list"></ms-pagination>
+      </ng-container>
+    </ng-container>
   </ng-container>
 </main>
+
+<ms-company-dialog
+  *ngIf="formOpen"
+  [company]="editedCompany"
+  (saved)="onSaved()"
+  (closed)="closeForm()"
+></ms-company-dialog>
 
 <pop-up
   [visible]="companyToDelete !== null"
   headerTitle="Delete this company?"
   iconMode="CONFIRM"
-  [body]="(companyToDelete?.name ?? '') + ' and every maintenance job it has done will be deleted. This cannot be undone.'"
+  [body]="(companyToDelete?.name ?? '') + ' and every invoice for its work will be deleted, also for the residents. This cannot be undone.'"
   okLabel="Delete"
   (closeEvent)="companyToDelete = null"
   (okEvent)="confirmDelete()">
 </pop-up>
 
 <pop-up
-  [visible]="visible"
-  [headerTitle]="headerTitle"
-  [iconMode]="iconMode"
-  [body]="body"
-  (closeEvent)="setCloseEvent()"
-  (okEvent)="setOkEvent()">
+  [visible]="deleteError !== ''"
+  headerTitle="Company not deleted"
+  iconMode="ERROR"
+  [body]="deleteError"
+  (closeEvent)="deleteError = ''"
+  (okEvent)="deleteError = ''">
 </pop-up>

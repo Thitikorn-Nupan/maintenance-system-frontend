@@ -41,6 +41,10 @@ export class MenubarComponent implements OnInit, OnDestroy {
     document.body.style.overflow = ''
   }
 
+  protected get isAdmin(): boolean {
+    return this.user?.authorities === 'admin'
+  }
+
   protected toggle(dropdown: 'create' | 'account'): void {
     this.openDropdown = this.openDropdown === dropdown ? null : dropdown
   }
@@ -108,7 +112,7 @@ export class MenubarComponent implements OnInit, OnDestroy {
   }
 
   private loadSession(): void {
-    const loggedIn = this.webStorageService.hasAdminSession()
+    const loggedIn = this.webStorageService.role() !== null
     this.user = loggedIn ? this.webStorageService.getUserFormToken() : null
     this.tokenExpiry = loggedIn ? this.webStorageService.getTokenExpiry() : null
   }

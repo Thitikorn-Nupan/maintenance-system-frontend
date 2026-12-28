@@ -10,17 +10,19 @@ import {email, errorOf, required} from "../../validation/validators";
 @Component({
   selector: 'app-login',
   templateUrl: './login.component.html',
-  styleUrls: ['../../styles/page.css', '../../styles/form.css', './login.component.css']
+  styleUrls: ['../../styles/page.css', '../../styles/form.css', '../../styles/auth.css', './login.component.css']
 })
 export class LoginComponent {
 
   protected loggingIn = false
-  protected passwordVisible = false
   protected failure = ''
+  /** The sign up form sends the new account's email along */
+  protected readonly newAccount : string = history.state?.newAccount ?? ''
 
   protected readonly form = new FormGroup({
-    email: new FormControl('', {nonNullable: true, validators: email}),
+    email: new FormControl(this.newAccount || this.webStorageService.getLocal('loginEmail') || '', {nonNullable: true, validators: email}),
     password: new FormControl('', {nonNullable: true, validators: required('Enter your password.')}),
+    remember: new FormControl(!!this.webStorageService.getLocal('loginEmail'), {nonNullable: true}),
   })
 
   protected readonly errorOf = errorOf
@@ -37,16 +39,20 @@ export class LoginComponent {
       this.host.nativeElement.querySelector<HTMLElement>('input.ng-invalid')?.focus()
       return
     }
+    const {email, password, remember} = this.form.getRawValue()
     this.loggingIn = true
-    this.userAuthenticateService.login(this.form.getRawValue()).subscribe({
+    this.userAuthenticateService.login({email, password}).subscribe({
       next: response => {
-        this.webStorageService.setSession('jwtResponse', response)
-        if (this.webStorageService.hasAdminSession()) {
-          window.location.assign('home') // a full load, because the services read the session only once
-        } else {
-          sessionStorage.removeItem('jwtResponse')
-          this.fail('This account has no admin access.')
+        this.webStorageService.startSession(response, remember)
+        if (!this.webStorageService.role()) {
+          this.webStorageService.endSession()
+          this.fail('This account has no access.')
+          return
         }
+        // The password itself is left to the browser's password manager
+        if (remember) this.webStorageService.setLocal('loginEmail', email)
+        else this.webStorageService.remove('loginEmail')
+        window.location.assign(this.webStorageService.startPage()) // a full load, because the services read the session only once
       },
       error: (response: HttpErrorResponse) => {
         // Not telling which of the two is wrong, so that nobody can find out which emails exist

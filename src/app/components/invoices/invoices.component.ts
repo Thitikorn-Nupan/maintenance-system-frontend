@@ -1,124 +1,109 @@
-import {Component, OnInit} from '@angular/core';
-import {Router} from "@angular/router";
+import {Component, DestroyRef, inject, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {ActivatedRoute, Router} from "@angular/router";
+import {reasonOf} from "../../alerts/alert.interceptor";
 import {Invoice} from "../../entities/invoice";
 import {InvoiceService} from "../../services/invoice.service";
-import {User} from "../../entities/user";
 import {WebStorageService} from "../../services/web-storage.service";
+import {countTypes, TypeCount} from "../../utils/count-types";
 import {matchesSearch} from "../../utils/matches-search";
+import {pageOf} from "../../utils/page-of";
 import {typeIcon} from "../../utils/type-icon";
 
+/** Where an admin bills residents for maintenance work and looks up what was billed */
 @Component({
   selector: 'app-invoices',
   templateUrl: './invoices.component.html',
-  styleUrls: ['../../styles/page.css', '../../styles/records.css', './invoices.component.css']
+  styleUrls: ['../../styles/page.css', '../../styles/table.css', './invoices.component.css']
 })
 export class InvoicesComponent implements OnInit {
 
-  protected declare user : User | null
-  protected declare invoices : Invoice[]
-  protected searchText : string = ''
-  protected invoiceToDelete : Invoice | null = null
-  protected openedDialog : {ivId: number, mode: 'edit' | 'pdf'} | null = null
-  protected types : { name: string, count: number }[] = []
+  protected invoices : Invoice[] | null = null
+  protected loadFailed = false
+  protected searchText = ''
+  protected page = 1
+  protected readonly pageOf = pageOf
+  protected types : TypeCount[] = []
   protected selectedType : string | null = null
-  protected readonly openedInvoices = new Set<number>()
+  protected formOpen = false
+  /** The invoice detail shown in the dialog; null while it is closed */
+  protected openedIvId : number | null = null
+  /** The invoice that was just created, which stands out in the table */
+  protected newId : number | null = null
+  protected invoiceToDelete : Invoice | null = null
+  protected deleteError = ''
   protected readonly typeIcon = typeIcon
   protected readonly invoiceId = (_ : number, invoice : Invoice) : number => invoice.iId
-
-  // ** Popup
-  protected iconMode : 'WARN' | 'ERROR' | 'SUCCESS' = 'WARN';
-  public visible : boolean = false;
-  protected headerTitle : string = 'Login Failed';
-  protected body! : string;
+  private readonly destroyRef = inject(DestroyRef)
 
   constructor(private readonly router: Router,
+              private readonly route: ActivatedRoute,
               private readonly invoiceService: InvoiceService,
               private readonly webStorageService: WebStorageService) {}
 
   ngOnInit(): void {
-    if (this.webStorageService.getUserFormToken() === null) { // case user still logged in
-      this.visible = true
-      this.headerTitle = 'Warning Authentication';
-      this.iconMode = 'WARN'
-      this.body = 'You are not allow here!'
-      return // the API needs a token, and the popup sends the user to login
-    } else {
-      this.user = this.webStorageService.getUserFormToken()
-    }
     this.loadInvoices()
+    // "New invoice" in the menu links to /invoices?form=new
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      if (params.get('form') === 'new') this.formOpen = true
+    })
   }
 
-  public loadInvoices(): void {
-    this.invoiceService.getAllInvoices().subscribe(
-      (invoices : Invoice[])=> {
+  protected loadInvoices(afterCreate = false): void {
+    this.loadFailed = false
+    this.invoiceService.getAllInvoices().subscribe({
+      next: invoices => {
         this.invoices = invoices
-        const names : string[] = [...new Set(invoices.map(invoice => invoice.invoiceDetail.problem.type))].sort()
-        this.types = names.map(name => ({name, count: invoices.filter(invoice => invoice.invoiceDetail.problem.type === name).length}))
+        this.types = countTypes(invoices.map(invoice => invoice.invoiceDetail.problem))
         // The last invoice of the selected type may just have been deleted
-        if (!names.includes(this.selectedType!)) this.selectedType = null
+        if (!this.types.some(type => type.name === this.selectedType)) this.selectedType = null
+        if (afterCreate) {
+          this.clearFilters()
+          this.newId = Math.max(...invoices.map(invoice => invoice.iId))
+        }
       },
-      (responseError) => {
-        this.visible = true
-        this.headerTitle = 'Error Loading Invoice';
-        this.iconMode = 'ERROR'
-        this.body = responseError['error']['detail']
-      })
+      error: () => {
+        if (this.webStorageService.role()) this.loadFailed = true
+        else this.webStorageService.clearSession() // the session ended while the page was open
+      }
+    })
   }
 
-  protected get visibleInvoices() : Invoice[] {
-    return this.invoices.filter(({iId, invoiceDetail: {problem, member, company}}) =>
-      (this.selectedType === null || problem.type === this.selectedType)
-      && matchesSearch(this.searchText, [String(iId), member.fullname, member.roomNumber, company.name]))
-  }
-
-  protected toggleInvoice(iId : number) : void {
-    if (!this.openedInvoices.delete(iId)) {
-      this.openedInvoices.add(iId)
+  protected closeForm(): void {
+    this.formOpen = false
+    if (this.route.snapshot.queryParamMap.has('form')) {
+      this.router.navigate([], {relativeTo: this.route, replaceUrl: true}) // so that a reload does not open the form again
     }
   }
 
-  protected clearFilters() : void {
+  protected get visibleInvoices(): Invoice[] {
+    return this.invoices!.filter(({iId, invoiceDetail: {problem, user, company}}) =>
+      (this.selectedType === null || problem.type === this.selectedType)
+      && matchesSearch(this.searchText, [String(iId), user.fullname, user.roomNumber, company.name]))
+  }
+
+  protected totalOf(invoices: Invoice[]): number {
+    return invoices.reduce((sum, invoice) => sum + (invoice.invoiceDetail.cost ?? 0), 0)
+  }
+
+  protected selectType(name: string | null): void {
+    this.selectedType = name
+    this.page = 1
+  }
+
+  protected clearFilters(): void {
     this.searchText = ''
+    this.page = 1
     this.selectedType = null
   }
 
-  protected onClickedRemoveInvoice(iId : number): void {
-    this.invoiceService.removeInvoice(iId).subscribe((res) => {
-      if (res) {
-        this.loadInvoices()
-      }
-    }, (responseError) => {
-      this.visible = true
-      this.headerTitle = 'Error Deleting Invoice';
-      this.iconMode = 'ERROR'
-      this.body = responseError['error']['detail']
-    })
-
-  }
-
-  protected confirmDelete() : void {
-    const id = this.invoiceToDelete!.iId
+  protected confirmDelete(): void {
+    const {iId} = this.invoiceToDelete!
     this.invoiceToDelete = null
-    this.onClickedRemoveInvoice(id)
-  }
-
-  protected setCloseEvent() : void {
-    this.visible = false;
-    this.processEvent()
-  }
-
-  protected setOkEvent() : void {
-    this.visible = false;
-    this.processEvent()
-  }
-
-  private processEvent(): void {
-    if (this.headerTitle ==='Warning Authentication') {
-      this.router.navigate(['login']).then(() => (this.webStorageService.clearSession()))
-    }
-    else if (this.headerTitle ==='Error Loading Invoice' || this.headerTitle ==='Error Deleting Member'){
-      this.router.navigate(['/login']).then(() => (this.webStorageService.clearSession()));
-    }
+    this.invoiceService.removeInvoice(iId).subscribe({
+      next: () => this.loadInvoices(),
+      error: response => (this.deleteError = reasonOf(response))
+    })
   }
 
 }

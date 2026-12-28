@@ -1,3 +1,4 @@
+import {formatDate} from "@angular/common";
 import {AbstractControl, ValidationErrors, ValidatorFn} from "@angular/forms";
 
 /**
@@ -32,6 +33,30 @@ export const email: ValidatorFn = control => {
   if (!text) return {message: 'Enter your email.'}
   return /^[^\s@]+@[^\s@]+$/.test(text) ? null : {message: 'Enter a full email, for example name@example.com.'}
 }
+
+export const newPassword: ValidatorFn = control =>
+  textOf(control).length >= 8 ? null : {message: 'Use at least 8 characters.'}
+
+// The database column holds 4 characters
+export const roomNumber: ValidatorFn = control => {
+  const text = textOf(control)
+  if (!text) return {message: 'Enter the room number.'}
+  return text.length <= 4 ? null : {message: 'Use up to 4 characters, for example 7/16.'}
+}
+
+/** Phone numbers may be typed with dashes, and are saved without */
+export const phoneDigits = (phone: string): string => phone.replace(/[\s-]/g, '')
+
+export const phoneNumber: ValidatorFn = control =>
+  /^\d{9,10}$/.test(phoneDigits(textOf(control))) ? null : {message: 'Enter a phone number of 9 or 10 digits.'}
+
+export const today = (): string => formatDate(new Date(), 'yyyy-MM-dd', 'en-US')
+
+export const pastDate: ValidatorFn = control =>
+  control.value && control.value <= today() ? null : {message: 'Choose a date that is not in the future.'}
+
+/** The rule only counts once something is filled in */
+export const optional = (rule: ValidatorFn): ValidatorFn => control => textOf(control) ? rule(control) : null
 
 /** For a form group: the date in the field `end` may not be before the one in `start` */
 export const dateOrder = (start: string, end: string): ValidatorFn => (form): ValidationErrors | null => {

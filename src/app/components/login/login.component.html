@@ -1,10 +1,14 @@
-<main class="login">
-  <h1>Log in</h1>
-  <p class="intro">Maintenance System is for the dormitory's administrators.</p>
+<main class="auth-card">
+  <div class="auth-head">
+    <img src="assets/maintenance.png" width="60" height="60" alt=""/>
+    <h1>Maintenance System</h1>
+    <p class="intro">Log in to continue</p>
+  </div>
+
+  <p *ngIf="failure" class="notice failure" role="alert"><ms-icon name="warning"></ms-icon>{{ failure }}</p>
+  <p *ngIf="newAccount && !failure" class="notice" role="status"><ms-icon name="check"></ms-icon>Your account is ready. Log in with your new password.</p>
 
   <form [formGroup]="form" (ngSubmit)="login()" novalidate>
-    <p *ngIf="failure" class="failure" role="alert"><ms-icon name="warning"></ms-icon>{{ failure }}</p>
-
     <div class="field">
       <label for="login-email">Email</label>
       <!-- type="email" would hide typed spaces from the script that removes them -->
@@ -16,19 +20,17 @@
       <p id="login-email-error" class="error">{{ errorOf(form.controls.email) }}</p>
     </div>
 
-    <div class="field">
-      <label for="login-password">Password</label>
-      <div class="password">
-        <input
-          id="login-password" [type]="passwordVisible ? 'text' : 'password'" autocomplete="current-password" autocapitalize="none" spellcheck="false"
-          msTyping="no-spaces" formControlName="password"
-          [attr.aria-invalid]="!!errorOf(form.controls.password)" aria-describedby="login-password-error"
-        />
-        <button type="button" (click)="passwordVisible = !passwordVisible" [attr.aria-label]="passwordVisible ? 'Hide password' : 'Show password'">{{ passwordVisible ? 'Hide' : 'Show' }}</button>
-      </div>
-      <p id="login-password-error" class="error">{{ errorOf(form.controls.password) }}</p>
+    <ms-password-field fieldId="login-password" autocomplete="current-password" [control]="form.controls.password"></ms-password-field>
+
+    <div class="options">
+      <label><input type="checkbox" formControlName="remember"/>Remember me</label>
+      <a class="link" routerLink="/forgot-password">Forgot password?</a>
     </div>
 
     <button class="action submit" type="submit" [disabled]="loggingIn">{{ loggingIn ? 'Logging in…' : 'Log in' }}</button>
   </form>
+
+  <ms-social-login verb="Log in"></ms-social-login>
+
+  <p class="auth-switch">No account yet? <a class="link" routerLink="/sign-up">Sign up</a></p>
 </main>

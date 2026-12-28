@@ -1,6 +1,6 @@
 import {Company} from "./company";
 import {Problem} from "./problem";
-import {Member} from "./member";
+import {User} from "./user";
 
 export class InvoiceDetail {
   public declare ivId : number
@@ -10,8 +10,8 @@ export class InvoiceDetail {
   public declare dateEnd : Date
   public declare company : Company
   public declare problem : Problem
-  public declare member : Member
-  public declare mid : number
+  public declare user : User
+  public declare uid : number
   public declare cid : number
   public declare pid : number
 

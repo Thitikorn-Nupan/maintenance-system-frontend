@@ -1,11 +1,16 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, DestroyRef, inject, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {ActivatedRoute, Router} from "@angular/router";
+import {reasonOf} from "../../alerts/alert.interceptor";
 import {Company} from "../../entities/company";
-import {Router} from "@angular/router";
 import {CompanyService} from "../../services/company.service";
-import {User} from "../../entities/user";
 import {WebStorageService} from "../../services/web-storage.service";
 import {matchesSearch} from "../../utils/matches-search";
+import {pageOf} from "../../utils/page-of";
+import {countTypes, TypeCount} from "../../utils/count-types";
+import {typeIcon} from "../../utils/type-icon";
 
+/** The companies and the types of work they do. A resident may look, an admin may also change them */
 @Component({
   selector: 'app-companies',
   templateUrl: './companies.component.html',
@@ -13,85 +18,94 @@ import {matchesSearch} from "../../utils/matches-search";
 })
 export class CompaniesComponent implements OnInit {
 
-  protected declare user : User | null
-  protected declare companies : Company[]
-  protected searchText : string = ''
+  protected readonly isAdmin = this.webStorageService.role() === 'admin'
+  protected companies : Company[] | null = null
+  protected loadFailed = false
+  protected searchText = ''
+  protected page = 1
+  protected readonly pageOf = pageOf
+  protected types : TypeCount[] = []
+  protected selectedType : string | null = null
   protected companyToDelete : Company | null = null
-
-  // ** Popup
-  protected iconMode : 'WARN' | 'ERROR' | 'SUCCESS' = 'WARN';
-  public visible : boolean = false;
-  protected headerTitle : string = 'Login Failed';
-  protected body! : string;
+  protected deleteError = ''
+  protected formOpen = false
+  /** The company in the open form; null while adding a new one */
+  protected editedCompany : Company | null = null
+  protected readonly typeIcon = typeIcon
+  private readonly destroyRef = inject(DestroyRef)
 
   constructor(private readonly router: Router,
+              private readonly route: ActivatedRoute,
               private readonly companyService: CompanyService,
               private readonly webStorageService: WebStorageService) {}
 
   ngOnInit(): void {
-    if (this.webStorageService.getUserFormToken() === null) { // case user still logged in
-      this.visible = true
-      this.headerTitle = 'Warning Authentication';
-      this.iconMode = 'WARN'
-      this.body = 'You are not allow here!'
-      return // the API needs a token, and the popup sends the user to login
-    } else {
-      this.user = this.webStorageService.getUserFormToken()
+    this.loadCompanies()
+    // "New company" in the menu links to /companies?form=new
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      if (params.get('form') === 'new' && this.isAdmin) this.openForm(null)
+    })
+  }
+
+  protected openForm(company: Company | null): void {
+    this.editedCompany = company
+    this.formOpen = true
+  }
+
+  protected closeForm(): void {
+    this.formOpen = false
+    if (this.route.snapshot.queryParamMap.has('form')) {
+      this.router.navigate([], {relativeTo: this.route, replaceUrl: true}) // so that a reload does not open the form again
+    }
+  }
+
+  protected onSaved(): void {
+    if (!this.editedCompany) {
+      this.clearFilters()
+      this.page = Infinity // a new company comes last
     }
     this.loadCompanies()
   }
 
-  private loadCompanies(): void {
-    this.companyService.getAllCompanies().subscribe(
-      (companies : Company[])=> (this.companies = companies),
-      (responseError) => {
-        this.visible = true
-        this.headerTitle = 'Error Loading Company';
-        this.iconMode = 'ERROR'
-        this.body = responseError['error']['detail']
-      })
-  }
-
-
-  protected onDeleteClicked(cid: number) {
-    this.companyService.removeCompany(cid).subscribe((res)=> {
-      if (res) {
-        this.loadCompanies();
+  protected loadCompanies(): void {
+    this.loadFailed = false
+    this.companyService.getAllCompanies().subscribe({
+      next: companies => {
+        this.companies = companies
+        this.types = countTypes(companies.flatMap(company => company.problems))
+        if (!this.types.some(type => type.name === this.selectedType)) this.selectedType = null
+      },
+      error: () => {
+        if (this.webStorageService.role()) this.loadFailed = true
+        else this.webStorageService.clearSession() // the session ended while the page was open
       }
-    }, (responseError) => {
-      this.visible = true
-      this.headerTitle = 'Error Deleting Company';
-      this.iconMode = 'ERROR'
-      this.body = responseError['error']['detail']
     })
   }
 
-  protected get visibleCompanies() : Company[] {
-    return this.companies.filter(company => matchesSearch(this.searchText, [company.name, company.address, company.cPhone]))
+  protected get visibleCompanies(): Company[] {
+    return this.companies!.filter(company =>
+      (this.selectedType === null || company.problems.some(problem => problem.type === this.selectedType))
+      && matchesSearch(this.searchText, [company.name, company.address, company.cPhone]))
   }
 
-  protected confirmDelete() : void {
-    const id = this.companyToDelete!.cid
+  protected selectType(name: string | null): void {
+    this.selectedType = name
+    this.page = 1
+  }
+
+  protected clearFilters(): void {
+    this.searchText = ''
+    this.page = 1
+    this.selectedType = null
+  }
+
+  protected confirmDelete(): void {
+    const {cid} = this.companyToDelete!
     this.companyToDelete = null
-    this.onDeleteClicked(id)
+    this.companyService.removeCompany(cid).subscribe({
+      next: () => this.loadCompanies(),
+      error: response => (this.deleteError = reasonOf(response))
+    })
   }
 
-  protected setCloseEvent() : void {
-    this.visible = false;
-    this.processEvent()
-  }
-
-  protected setOkEvent() : void {
-    this.visible = false;
-    this.processEvent()
-  }
-
-  private processEvent(): void {
-    if (this.headerTitle ==='Warning Authentication') {
-      this.router.navigate(['login']).then(() => (this.webStorageService.clearSession()))
-    }
-    else if (this.headerTitle ==='Error Loading Company' || this.headerTitle ==='Error Deleting Member'){
-      this.router.navigate(['/login']).then(() => (this.webStorageService.clearSession()));
-    }
-  }
 }

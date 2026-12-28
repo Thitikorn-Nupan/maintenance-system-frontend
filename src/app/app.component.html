@@ -1,5 +1,5 @@
-<ms-menubar></ms-menubar>
+<!-- The login pages show only their own card -->
+<ms-menubar *ngIf="loggedIn"></ms-menubar>
 <router-outlet></router-outlet>
-<ms-footer></ms-footer>
+<ms-footer *ngIf="loggedIn"></ms-footer>
 <ms-alerts></ms-alerts>
-

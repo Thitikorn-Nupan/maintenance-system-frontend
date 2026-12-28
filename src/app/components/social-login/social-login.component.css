@@ -1,0 +1,35 @@
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 20px 0 16px;
+  color: var(--ms-muted);
+}
+
+.divider::before, .divider::after {
+  flex: 1;
+  height: 1px;
+  background: var(--ms-line);
+  content: '';
+}
+
+.providers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.providers .action {
+  justify-content: center;
+  border-color: #87958c;
+}
+
+.notice {
+  margin: 0;
+}
+
+.notice:not(:empty) {
+  margin-top: 12px;
+  color: var(--ms-muted);
+  text-align: center;
+}

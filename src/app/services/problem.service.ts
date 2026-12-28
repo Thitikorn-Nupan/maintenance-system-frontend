@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import {HttpClient} from "@angular/common/http";
-import {defaultIfEmpty, forkJoin, Observable, ReplaySubject, switchMap} from "rxjs";
+import {defaultIfEmpty, forkJoin, Observable, switchMap} from "rxjs";
 import {Problem} from "../entities/problem";
 import {environment} from "../../environments/environment.development";
 import {WebStorageService} from "./web-storage.service";
@@ -12,16 +12,10 @@ export class ProblemService {
 
   private readonly baseUrl = environment.baseUrl+'/problem';
 
-  public problemsReplaySubject : ReplaySubject<Problem[]>;
+  constructor(private http: HttpClient, private webStorageService: WebStorageService) {}
 
-  constructor(private http: HttpClient, private webStorageService: WebStorageService) {
-    this.problemsReplaySubject = new ReplaySubject<Problem[]>();
-    this.getAllProblems().subscribe((res: Problem[]) => {
-      this.problemsReplaySubject.next(res)
-    })
-  }
-
-  private getAllProblems(): Observable<Problem[]> {
+  /** The types of work */
+  public getAllProblems(): Observable<Problem[]> {
     return this.http.get<Problem[]>(`${this.baseUrl}/selectAll`, {headers: this.headers})
   }
 

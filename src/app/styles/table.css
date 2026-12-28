@@ -1,0 +1,86 @@
+/* Table that turns into cards on small screens, with the names of the columns from data-label */
+table {
+  width: 100%;
+  margin-top: 32px;
+  border: 1px solid var(--ms-line);
+  border-spacing: 0;
+  border-collapse: separate;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+  font-size: 15px;
+}
+
+th, td {
+  padding: 14px 16px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+thead th {
+  background: #e5eddf;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+tbody td, tfoot th, tfoot td {
+  border-top: 1px solid var(--ms-line);
+}
+
+tfoot {
+  background: var(--ms-tint);
+}
+
+tfoot th, strong {
+  font-weight: 600;
+}
+
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.muted {
+  display: block;
+  color: var(--ms-muted);
+}
+
+.type-of-work {
+  display: flex;
+  gap: 8px;
+}
+
+.description {
+  white-space: pre-line;
+}
+
+/* Each invoice becomes a card with the column names in front */
+@media (max-width: 860px) {
+  table, tbody, tbody tr, tfoot { display: block; }
+  thead { display: none; }
+  tbody tr { padding: 8px 0; }
+  tbody tr + tr { border-top: 1px solid var(--ms-line); }
+
+  tbody td {
+    display: grid;
+    grid-template-columns: 116px minmax(0, 1fr);
+    gap: 12px;
+    padding: 6px 16px;
+    border: 0;
+    text-align: left;
+  }
+
+  tbody td::before {
+    color: var(--ms-muted);
+    content: attr(data-label);
+  }
+
+  tfoot tr { display: flex; justify-content: space-between; }
+  tfoot th, tfoot td { flex: none; }
+}
+
+:host strong {
+  font-weight: 600;
+}

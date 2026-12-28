@@ -2,9 +2,13 @@ import {Injectable} from '@angular/core';
 import {HttpClient} from "@angular/common/http";
 import {Observable} from "rxjs";
 import {Company} from "../entities/company";
+import {alertOn} from "../alerts/alert.interceptor";
 import {environment} from "../../environments/environment.development";
 import {JwtResponse} from "../entities/register/jwt-response";
 import {WebStorageService} from "./web-storage.service";
+
+/** The types of work are saved by their id only */
+export type CompanyToSave = Omit<Company, 'problems'> & {problems: {pid: number}[]}
 
 @Injectable({
   providedIn: 'root'
@@ -21,25 +25,12 @@ export class CompanyService {
     return this.http.get<Company[]>(`${this.baseUrl}/selectAll`, {headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
   }
 
-  public getAllCompaniesWaitMove(token: string): Observable<Company[]> {
-    return this.http.get<Company[]>(`${this.baseUrl}/company/reads`, {headers: {Authorization: `Bearer ${token}`}});
-  }
-
-
-  public addCompany(company: Company) {
+  public addCompany(company: Omit<CompanyToSave, 'cid'>): Observable<Boolean> {
     return this.http.post<Boolean>(`${this.baseUrl}/insertOne`, company, {headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
   }
 
-  public editCompany(company: Company): Observable<Boolean> {
-    return this.http.put<Boolean>(`${this.baseUrl}/updateOne`, company, {headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
-  }
-
-  public getCompany(mid: number): Observable<Company> {
-    return this.http.get<Company>(`${this.baseUrl}/selectOne?cid=${mid}`, {headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
-  }
-
-  public getAllCompaniesId(): Observable<number[]> {
-    return this.http.get<number[]>(`${this.baseUrl}/selectAllOnlyCid`, {headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
+  public editCompany(company: CompanyToSave): Observable<Boolean> {
+    return this.http.put<Boolean>(`${this.baseUrl}/updateOne`, company, {context: alertOn(`Changes to ${company.name} saved`, 'Changes not saved'), headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
   }
 
   public removeCompany(cid: number): Observable<Boolean> {

@@ -102,7 +102,7 @@ export class InvoiceDialogComponent implements OnInit {
     const body: InvoiceDetail = Object.assign(new InvoiceDetail(), changes, {
       ivId: current.ivId,
       cid: current.company.cid,
-      mid: current.member.mid,
+      uid: current.user.id,
       pid: current.problem.pid
     })
     this.saving = true

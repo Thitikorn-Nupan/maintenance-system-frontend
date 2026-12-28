@@ -6,6 +6,12 @@ import {environment} from "../../environments/environment.development";
 import {WebStorageService} from "./web-storage.service";
 import {JwtResponse} from "../entities/register/jwt-response";
 
+/** Dates as yyyy-MM-dd, so that no time zone can shift them to another day */
+export type NewInvoice = {
+  dateCreate: string
+  invoiceDetail: {uid: number, pid: number, cid: number, cost: number, dateStart: string, dateEnd: string, description: string}
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -20,11 +26,16 @@ export class InvoiceService {
     return this.http.get<Invoice[]>(`${this.baseUrl}/selectAllIncludeInvoicesDetailAndProblemAndCompanyAndMember`, {headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
   }
 
+  /** Only those of the user who is logged in */
+  public getMyInvoices(): Observable<Invoice[]> {
+    return this.http.get<Invoice[]>(`${this.baseUrl}/selectAllMine`, {headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
+  }
+
   public removeInvoice(iId: number): Observable<Boolean> {
     return this.http.delete<Boolean>(`${this.baseUrl}/deleteOne?iId=${iId}`, {headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
   }
 
-  public addInvoice(invoice : Invoice): Observable<Boolean> {
+  public addInvoice(invoice : NewInvoice): Observable<Boolean> {
     return this.http.post<Boolean>(`${this.baseUrl}/insertOne`, invoice ,{headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
   }
 }
