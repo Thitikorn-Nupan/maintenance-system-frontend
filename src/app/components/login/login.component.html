@@ -15,6 +15,7 @@
       <input
         id="login-email" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false"
         msTyping="no-spaces" formControlName="email"
+        placeholder="Enter your email"
         [attr.aria-invalid]="!!errorOf(form.controls.email)" aria-describedby="login-email-error"
       />
       <p id="login-email-error" class="error">{{ errorOf(form.controls.email) }}</p>

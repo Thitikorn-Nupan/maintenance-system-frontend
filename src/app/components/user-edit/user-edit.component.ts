@@ -1,17 +1,19 @@
-import {Component, ElementRef, OnDestroy, OnInit} from '@angular/core';
+import {Component, DestroyRef, effect, ElementRef, HostListener, inject, OnDestroy, OnInit, untracked} from '@angular/core';
+import {formatDate} from "@angular/common";
+import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {FormControl, FormGroup, ValidatorFn} from "@angular/forms";
-import {WebStorageService} from "../../services/web-storage.service";
-import {email, errorOf, newPassword, optional, pastDate, phoneNumber, required, today, INVALID_FIELD} from "../../validation/validators";
+import {finalize, Observable} from "rxjs";
+import {AlertService} from "../../alerts/alert.service";
+import {Account, AccountService} from "../../services/account.service";
+import {squarePhoto} from "../../utils/square-photo";
+import {email, errorOf, newPassword, formatPhone, mobilePhone, optional, pastDate, phoneDigits, required, today, INVALID_FIELD} from "../../validation/validators";
 
 type Part = 'photo' | 'details' | 'email' | 'password'
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const PHOTO_MEGABYTES = 5
 
-/**
- * Where somebody changes their own photo, details, email and password. Each part is saved on its own.
- * Only the design so far: it checks the input but sends nothing. The name and email come from the login
- */
+/** Where somebody changes their own photo, details, email and password. Each part is saved on its own */
 @Component({
   selector: 'app-user-edit',
   templateUrl: './user-edit.component.html',
@@ -19,27 +21,27 @@ const PHOTO_MEGABYTES = 5
 })
 export class UserEditComponent implements OnInit, OnDestroy {
 
-  protected readonly user = this.webStorageService.getUserFormToken()!
-  protected readonly initials = this.user.fullname.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase()
-  /** Address of the chosen photo, which only exists in this browser tab; null shows the initials */
-  protected photo : string | null = null
+  protected readonly account = this.accountService.account
+  protected loadFailed = false
+  /** A chosen photo that is not saved yet, and its address in this browser tab */
+  protected newPhoto : {file: Blob, url: string} | null = null
   protected photoError = ''
   protected readonly photoTypes = PHOTO_TYPES.join()
-  /** The part whose input was complete when its button was pressed */
-  protected checked : Part | null = null
+  protected saving : Part | null = null
   protected readonly today = today()
   protected readonly errorOf = errorOf
+  private readonly destroyRef = inject(DestroyRef)
 
   protected readonly details = new FormGroup({
-    fullname: new FormControl(this.user.fullname, {nonNullable: true, validators: required('Enter your full name.')}),
-    phone: new FormControl('', {nonNullable: true, validators: optional(phoneNumber)}),
+    fullname: new FormControl('', {nonNullable: true, validators: required('Enter your full name.')}),
+    phone: new FormControl('', {nonNullable: true, validators: optional(mobilePhone)}),
     birthday: new FormControl('', {nonNullable: true, validators: optional(pastDate)}),
     gender: new FormControl('', {nonNullable: true}),
   })
 
   protected readonly login = new FormGroup({
     email: new FormControl('', {nonNullable: true, validators: [email, control =>
-      control.value.trim().toLowerCase() === this.user.email?.toLowerCase() ? {message: 'This is already your email.'} : null]}),
+      control.value.trim().toLowerCase() === this.account()?.user.email?.toLowerCase() ? {message: 'This is already your email.'} : null]}),
     password: new FormControl('', {nonNullable: true, validators: required('Enter your current password.')}),
   })
 
@@ -49,10 +51,17 @@ export class UserEditComponent implements OnInit, OnDestroy {
     repeat: new FormControl('', {nonNullable: true, validators: [required('Enter the new password again.'), sameAs('next')]}),
   })
 
-  constructor(private readonly webStorageService: WebStorageService,
-              private readonly host: ElementRef<HTMLElement>) {}
+  constructor(private readonly accountService: AccountService,
+              private readonly alertService: AlertService,
+              private readonly host: ElementRef<HTMLElement>) {
+    effect(() => {
+      // Something else may have changed, and that keeps what is being typed here
+      if (this.account()) untracked(() => this.details.dirty || this.fillDetails())
+    })
+  }
 
   ngOnInit(): void {
+    this.load()
     // These fields are compared with each other, so changing one may change the message of the next
     const {current, next, repeat} = this.password.controls
     current.valueChanges.subscribe(() => next.updateValueAndValidity())
@@ -60,47 +69,109 @@ export class UserEditComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.removePhoto()
+    this.discardPhoto()
   }
 
-  protected choosePhoto(input: HTMLInputElement): void {
+  protected load(): void {
+    this.loadFailed = false
+    this.accountService.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({error: () => (this.loadFailed = true)})
+  }
+
+  /** The link in the email opens in another tab, or on a phone. Coming back here shows whether it worked */
+  @HostListener('window:focus')
+  protected checkPendingEmail(): void {
+    const before = this.account()
+    if (!before?.pendingEmail || this.saving) return
+    this.accountService.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({user}) => {
+        if (user.email !== before.user.email) this.alertService.success(`Your email is now ${user.email}`)
+      },
+      error: () => {} // the next time, or the next button, will tell
+    })
+  }
+
+  protected initials({user}: Account): string {
+    return user.fullname.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase()
+  }
+
+  protected async choosePhoto(input: HTMLInputElement): Promise<void> {
     const file = input.files?.[0]
     input.value = '' // so that choosing the same file again counts as a change
     if (!file) return
-    this.checked = null
     this.photoError = !PHOTO_TYPES.includes(file.type) ? 'Choose a JPG, PNG or WebP picture.'
       : file.size > PHOTO_MEGABYTES * 1024 * 1024 ? `Choose a picture of up to ${PHOTO_MEGABYTES} MB.` : ''
     if (this.photoError) return
-    this.removePhoto()
-    this.photo = URL.createObjectURL(file)
+    try {
+      const photo = await squarePhoto(file)
+      this.discardPhoto()
+      this.newPhoto = {file: photo, url: URL.createObjectURL(photo)}
+    } catch {
+      this.photoError = 'This picture cannot be read. Choose another one.'
+    }
+  }
+
+  protected discardPhoto(): void {
+    if (this.newPhoto) URL.revokeObjectURL(this.newPhoto.url)
+    this.newPhoto = null
+    this.photoError = ''
+  }
+
+  protected savePhoto(): void {
+    this.send('photo', this.accountService.savePhoto(this.newPhoto!.file), () => this.discardPhoto())
   }
 
   protected removePhoto(): void {
-    if (this.photo) URL.revokeObjectURL(this.photo)
-    this.photo = null
-    this.photoError = ''
-    this.checked = null
+    this.send('photo', this.accountService.removePhoto())
   }
 
-  /** The file has the name of a picture but is not one */
-  protected onUnreadablePhoto(): void {
-    this.removePhoto()
-    this.photoError = 'This picture cannot be read. Choose another one.'
+  protected saveDetails(): void {
+    if (!this.isComplete('details', this.details)) return
+    const {fullname, phone, birthday, gender} = this.details.getRawValue()
+    this.send('details', this.accountService.saveDetails({
+      fullname: fullname.trim(), phone: phoneDigits(phone) || null, birthday: birthday || null, gender: gender || null
+    }), () => this.fillDetails())
   }
 
-  protected save(part: Part, form: FormGroup): void {
-    this.checked = null
+  /** Shows what is saved */
+  protected fillDetails(): void {
+    const {fullname, phone, birthday, gender} = this.account()!.user
+    this.details.reset({
+      fullname, phone: formatPhone(phone ?? ''), birthday: birthday ? formatDate(birthday, 'yyyy-MM-dd', 'en-US') : '', gender: gender ?? ''
+    })
+  }
+
+  protected changeEmail(): void {
+    if (!this.isComplete('email', this.login)) return
+    const {email, password} = this.login.getRawValue()
+    this.send('email', this.accountService.requestEmailChange(email.trim(), password), () => this.login.reset())
+  }
+
+  protected resendEmail(address: string): void {
+    this.send('email', this.accountService.resendEmailChange(address))
+  }
+
+  protected cancelEmail(): void {
+    this.send('email', this.accountService.cancelEmailChange())
+  }
+
+  protected changePassword(): void {
+    if (!this.isComplete('password', this.password)) return
+    const {current, next} = this.password.getRawValue()
+    this.send('password', this.accountService.changePassword(current, next), () => this.password.reset())
+  }
+
+  /** Otherwise shows what to correct */
+  private isComplete(part: Part, form: FormGroup): boolean {
     form.markAllAsTouched()
-    if (form.invalid) {
-      this.host.nativeElement.querySelector(`#${part}`)?.querySelector<HTMLElement>(INVALID_FIELD)?.focus()
-      return
-    }
-    this.checked = part // the request goes here, with alertOn() like the other forms
+    if (form.invalid) this.host.nativeElement.querySelector(`#${part}`)?.querySelector<HTMLElement>(INVALID_FIELD)?.focus()
+    return form.valid
   }
 
-  protected undo(): void {
-    this.details.reset()
-    this.checked = null
+  private send(part: Part, request: Observable<Account>, done: () => void = () => {}): void {
+    if (this.saving) return
+    this.saving = part
+    // The alert at the top tells how it went. After an error the form stays as it was typed
+    request.pipe(finalize(() => (this.saving = null))).subscribe({next: done, error: () => {}})
   }
 
 }

@@ -1,0 +1,20 @@
+.mark {
+  display: inline-grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #e5eddf;
+}
+
+.done {
+  background: var(--ms-ink);
+  color: #fff;
+}
+
+:host .intro strong {
+  display: block;
+  color: var(--ms-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

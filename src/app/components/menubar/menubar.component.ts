@@ -3,17 +3,19 @@ import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {NavigationEnd, Router} from "@angular/router";
 import {filter} from "rxjs";
 import {User} from "../../entities/user";
+import {AccountService} from "../../services/account.service";
 import {WebStorageService} from "../../services/web-storage.service";
 
 @Component({
   selector: 'ms-menubar',
   templateUrl: './menubar.component.html',
-  styleUrls: ['./menubar.component.css', './menubar-mobile.css']
+  styleUrls: ['./menubar.component.css', './menubar-account.css', './menubar-mobile.css']
 })
 export class MenubarComponent implements OnInit, OnDestroy {
 
   protected user: User | null = null
   protected tokenExpiry: number | null = null
+  protected readonly account = this.accountService.account
   protected mobileMenuOpen = false
   protected openDropdown: 'create' | 'account' | null = null
 
@@ -22,6 +24,7 @@ export class MenubarComponent implements OnInit, OnDestroy {
 
   constructor(private readonly router: Router,
               private readonly webStorageService: WebStorageService,
+              private readonly accountService: AccountService,
               private readonly changeDetector: ChangeDetectorRef,
               private readonly element: ElementRef<HTMLElement>) {
     this.router.events
@@ -35,6 +38,8 @@ export class MenubarComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadSession()
+    // For the photo and the current name. Without them the menu still has the name from the login
+    if (this.user) this.accountService.load().subscribe({error: () => {}})
   }
 
   ngOnDestroy(): void {

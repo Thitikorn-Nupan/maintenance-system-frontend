@@ -80,19 +80,28 @@
               [attr.aria-expanded]="openDropdown === 'account'"
               aria-controls="account-menu"
             >
-              <ms-icon name="user"></ms-icon>
-              <span class="entry-label account-name">{{ user.fullname }}</span>
+              <img *ngIf="account()?.photo as photo; else noPhoto" class="account-photo" [src]="photo" alt=""/>
+              <ng-template #noPhoto><ms-icon name="user"></ms-icon></ng-template>
+              <span class="entry-label account-name">{{ account()?.user?.fullname ?? user.fullname }}</span>
               <ms-icon class="chevron" name="chevron"></ms-icon>
             </button>
             <div *ngIf="openDropdown === 'account'" id="account-menu" class="submenu align-end">
-              <p class="account-info">
-                {{ isAdmin ? 'Administrator' : 'Resident' }}
-                <span *ngIf="tokenExpiry">Session ends {{ tokenExpiry * 1000 | date: 'd MMM y, HH:mm' }}</span>
-              </p>
-              <a *ngIf="isAdmin" class="nav-entry" routerLink="/user-edit-form">Account settings</a>
+              <div class="identity">
+                <img *ngIf="account()?.photo as photo; else noLargePhoto" class="large-photo" [src]="photo" alt=""/>
+                <ng-template #noLargePhoto><span class="large-photo"><ms-icon name="user"></ms-icon></span></ng-template>
+                <div class="identity-text">
+                  <strong>{{ account()?.user?.fullname ?? user.fullname }}</strong>
+                  <span class="address">{{ account()?.user?.email ?? user.email }}</span>
+                  <span class="role"><ms-icon [name]="isAdmin ? 'shield' : 'door'"></ms-icon>{{ isAdmin ? 'Administrator' : 'Resident' }}</span>
+                </div>
+              </div>
+              <a class="nav-entry" routerLink="/user-edit-form"><ms-icon name="settings"></ms-icon>Account settings</a>
               <button class="nav-entry logout" type="button" (click)="logout()">
                 <ms-icon name="logout"></ms-icon>Log out
               </button>
+              <p *ngIf="tokenExpiry" class="session">
+                <ms-icon name="clock"></ms-icon>Logged in until {{ tokenExpiry * 1000 | date: 'HH:mm' }}
+              </p>
             </div>
           </div>
         </nav>

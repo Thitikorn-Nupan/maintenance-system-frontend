@@ -2,26 +2,34 @@
   <h1>Account settings</h1>
   <p class="intro">Your own details, and what you log in with.</p>
 
-  <p class="preview" role="note"><ms-icon name="warning"></ms-icon>This page is a preview. Nothing you change here is saved yet.</p>
+  <p *ngIf="!account() && !loadFailed" class="message" role="status">
+    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading your account…
+  </p>
+  <div *ngIf="!account() && loadFailed" class="message" role="alert">
+    <p>Your account could not be loaded.</p>
+    <button class="action" type="button" (click)="load()">Try again</button>
+  </div>
 
+  <ng-container *ngIf="account() as account">
   <div class="profile">
-    <img *ngIf="photo; else noPhoto" class="photo" [src]="photo" alt="Your profile photo" (error)="onUnreadablePhoto()"/>
-    <ng-template #noPhoto><span class="photo" aria-hidden="true">{{ initials }}</span></ng-template>
+    <img *ngIf="newPhoto?.url ?? account.photo as photo; else noPhoto" class="photo" [src]="photo" alt="Your profile photo"/>
+    <ng-template #noPhoto><span class="photo" aria-hidden="true">{{ initials(account) }}</span></ng-template>
     <div class="who">
-      <strong class="name">{{ user.fullname }}</strong>
+      <strong class="name">{{ account.user.fullname }}</strong>
       <span class="facts">
-        <span><ms-icon [name]="user.authorities === 'admin' ? 'shield' : 'door'"></ms-icon>{{ user.authorities === 'admin' ? 'Administrator' : 'Resident' }}</span>
-        <span><ms-icon name="mail"></ms-icon>{{ user.email }}</span>
+        <span *ngIf="account.user.authorities === 'admin'; else resident"><ms-icon name="shield"></ms-icon>Administrator</span>
+        <ng-template #resident><span><ms-icon name="door"></ms-icon>{{ account.user.roomNumber ? 'Room ' + account.user.roomNumber : 'Resident' }}</span></ng-template>
+        <span><ms-icon name="mail"></ms-icon>{{ account.user.email }}</span>
       </span>
     </div>
     <div class="photo-actions">
       <input #file type="file" hidden [accept]="photoTypes" (change)="choosePhoto(file)"/>
-      <button *ngIf="photo" class="action primary" type="button" (click)="checked = 'photo'">Save photo</button>
-      <button class="action" type="button" (click)="file.click()" aria-describedby="photo-hint"><ms-icon name="camera"></ms-icon>{{ photo ? 'Change' : 'Add photo' }}</button>
-      <button *ngIf="photo" class="action danger" type="button" (click)="removePhoto()"><ms-icon name="trash"></ms-icon>Remove</button>
-      <p id="photo-hint" class="hint">JPG, PNG or WebP, up to 5 MB. The middle of the picture is shown.</p>
+      <button *ngIf="newPhoto" class="action primary" type="button" [disabled]="saving === 'photo'" (click)="savePhoto()">{{ saving === 'photo' ? 'Saving…' : 'Save photo' }}</button>
+      <button class="action" type="button" [disabled]="saving === 'photo'" (click)="file.click()" aria-describedby="photo-hint"><ms-icon name="camera"></ms-icon>{{ newPhoto || account.photo ? 'Change' : 'Add photo' }}</button>
+      <button *ngIf="newPhoto" class="action" type="button" [disabled]="saving === 'photo'" (click)="discardPhoto()">Cancel</button>
+      <button *ngIf="!newPhoto && account.photo" class="action danger" type="button" [disabled]="saving === 'photo'" (click)="removePhoto()"><ms-icon name="trash"></ms-icon>Remove</button>
+      <p id="photo-hint" class="hint">{{ newPhoto ? 'This is how it will look. It is not saved yet.' : 'JPG, PNG or WebP, up to 5 MB. The middle of the picture is shown.' }}</p>
       <p *ngIf="photoError" class="error" role="alert">{{ photoError }}</p>
-      <ng-container *ngIf="checked === 'photo'" [ngTemplateOutlet]="notSaved"></ng-container>
     </div>
   </div>
 
@@ -30,7 +38,7 @@
       <h2 id="details-title">Personal details</h2>
       <p class="about">Your name as shown in the menu, and how to reach you.</p>
     </div>
-    <form id="details" class="box" [formGroup]="details" (ngSubmit)="save('details', details)" (input)="checked = null" novalidate>
+    <form id="details" class="box" [formGroup]="details" (ngSubmit)="saveDetails()" novalidate>
       <div class="field">
         <label for="account-name">Full name</label>
         <input
@@ -43,7 +51,7 @@
         <div class="field">
           <label for="account-phone">Phone <span class="optional">(optional)</span></label>
           <input
-            id="account-phone" type="tel" maxlength="12" placeholder="0812345678" autocomplete="tel" msTyping="no-spaces" formControlName="phone"
+            id="account-phone" type="tel" placeholder="0XX-XXX-XXXX" autocomplete="tel" msTyping="phone" formControlName="phone"
             [attr.aria-invalid]="!!errorOf(details.controls.phone)" aria-describedby="account-phone-error"
           />
           <p id="account-phone-error" class="error">{{ errorOf(details.controls.phone) }}</p>
@@ -65,9 +73,8 @@
         </div>
       </fieldset>
       <div class="end">
-        <ng-container *ngIf="checked === 'details'" [ngTemplateOutlet]="notSaved"></ng-container>
-        <button *ngIf="details.dirty" class="action" type="button" (click)="undo()">Undo changes</button>
-        <button class="action primary" type="submit">Save details</button>
+        <button *ngIf="details.dirty" class="action" type="button" (click)="fillDetails()">Undo changes</button>
+        <button class="action primary" type="submit" [disabled]="saving === 'details'">{{ saving === 'details' ? 'Saving…' : 'Save details' }}</button>
       </div>
     </form>
   </section>
@@ -75,10 +82,39 @@
   <section aria-labelledby="email-title">
     <div>
       <h2 id="email-title">Email</h2>
-      <p class="about">You log in with this email. Changing it takes your password, so that nobody else can do it for you.</p>
+      <p class="about">You log in with this email. To change it, enter the new one and your password. We then send a link there to make sure it is yours.</p>
+      <p class="about">After a change, you can change it again in 3 days.</p>
     </div>
-    <form id="email" class="box" [formGroup]="login" (ngSubmit)="save('email', login)" (input)="checked = null" novalidate>
-      <p class="current">Current email<strong>{{ user.email }}</strong></p>
+    <div *ngIf="account.pendingEmail as pending; else emailForm" class="box">
+      <div class="pending">
+        <span class="pending-icon"><ms-icon name="mail"></ms-icon></span>
+        <div>
+          <h3>Check your inbox</h3>
+          <p>We sent a link to <strong>{{ pending }}</strong>. Open it within 1 hour to confirm that this is your email.</p>
+          <p class="hint">Until then you log in with {{ account.user.email }}. Nothing there? Look in the spam folder too.</p>
+        </div>
+      </div>
+      <div class="end">
+        <button class="action" type="button" [disabled]="saving === 'email'" (click)="cancelEmail()">Cancel change</button>
+        <button class="action primary" type="button" [disabled]="saving === 'email'" (click)="resendEmail(pending)">{{ saving === 'email' ? 'Sending…' : 'Send again' }}</button>
+      </div>
+    </div>
+    <ng-template #emailForm>
+    <div *ngIf="account.emailLockedUntil as until; else changeForm" class="box">
+      <p class="current">Current email<strong>{{ account.user.email }}</strong></p>
+      <div class="pending">
+        <span class="pending-icon"><ms-icon name="clock"></ms-icon></span>
+        <div>
+          <h3>Your email was changed recently</h3>
+          <p>You can change it again from <strong>{{ until | date: 'd MMM y, HH:mm' }}</strong>.</p>
+          <p class="hint">An email stays for at least 3 days, to keep your account safe.</p>
+        </div>
+      </div>
+    </div>
+    </ng-template>
+    <ng-template #changeForm>
+    <form id="email" class="box" [formGroup]="login" (ngSubmit)="changeEmail()" novalidate>
+      <p class="current">Current email<strong>{{ account.user.email }}</strong></p>
       <div class="field">
         <label for="account-email">New email</label>
         <input
@@ -90,10 +126,10 @@
       </div>
       <ms-password-field fieldId="email-password" autocomplete="current-password" label="Current password" [control]="login.controls.password"></ms-password-field>
       <div class="end">
-        <ng-container *ngIf="checked === 'email'" [ngTemplateOutlet]="notSaved"></ng-container>
-        <button class="action primary" type="submit">Change email</button>
+        <button class="action primary" type="submit" [disabled]="saving === 'email'">{{ saving === 'email' ? 'Sending…' : 'Send confirmation' }}</button>
       </div>
     </form>
+    </ng-template>
   </section>
 
   <section aria-labelledby="password-title">
@@ -101,16 +137,14 @@
       <h2 id="password-title">Password</h2>
       <p class="about">Use one that you do not use anywhere else.</p>
     </div>
-    <form id="password" class="box" [formGroup]="password" (ngSubmit)="save('password', password)" (input)="checked = null" novalidate>
+    <form id="password" class="box" [formGroup]="password" (ngSubmit)="changePassword()" novalidate>
       <ms-password-field fieldId="password-current" autocomplete="current-password" label="Current password" [control]="password.controls.current"></ms-password-field>
       <ms-password-field fieldId="password-next" autocomplete="new-password" label="New password" hint="At least 8 characters" [control]="password.controls.next"></ms-password-field>
       <ms-password-field fieldId="password-repeat" autocomplete="new-password" label="New password again" [control]="password.controls.repeat"></ms-password-field>
       <div class="end">
-        <ng-container *ngIf="checked === 'password'" [ngTemplateOutlet]="notSaved"></ng-container>
-        <button class="action primary" type="submit">Change password</button>
+        <button class="action primary" type="submit" [disabled]="saving === 'password'">{{ saving === 'password' ? 'Saving…' : 'Change password' }}</button>
       </div>
     </form>
   </section>
+  </ng-container>
 </main>
-
-<ng-template #notSaved><p class="not-saved" role="status">{{ checked === 'photo' ? 'The photo is fine' : 'Filled in correctly' }}, but not saved: this is a preview.</p></ng-template>

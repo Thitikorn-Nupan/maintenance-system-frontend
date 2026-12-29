@@ -1,5 +1,8 @@
 import {Directive, ElementRef, HostListener, Input} from '@angular/core';
 import {NgControl} from "@angular/forms";
+import {formatPhone} from "./validators";
+
+const PHONE_DIGITS = 10
 
 /** Single spaces and single line breaks only. A line break also takes the place of the spaces around it */
 const collapse = (text: string): string =>
@@ -9,13 +12,14 @@ const collapse = (text: string): string =>
  * Keeps the space bar and Enter from filling a field with nothing. Put it on every field the user types in:
  *   msTyping="words"      single spaces between words, no empty lines (names, descriptions)
  *   msTyping="no-spaces"  no spaces at all (numbers, email, password)
+ *   msTyping="phone"      up to 10 digits, shown as 081-234-5678
  */
 @Directive({
   selector: 'input[msTyping], textarea[msTyping]'
 })
 export class TypingDirective {
 
-  @Input({required: true}) public msTyping! : 'words' | 'no-spaces'
+  @Input({required: true}) public msTyping! : 'words' | 'no-spaces' | 'phone'
 
   constructor(private readonly host: ElementRef<HTMLInputElement | HTMLTextAreaElement>,
               private readonly control: NgControl) {}
@@ -32,7 +36,15 @@ export class TypingDirective {
     const caret = field.selectionStart ?? field.value.length
     let before = field.value.slice(0, caret)
     let after = field.value.slice(caret)
-    if (this.msTyping === 'no-spaces') {
+    if (this.msTyping === 'phone') {
+      before = before.replace(/^\s*\+66[\s-]*0?/, '0').replace(/\D/g, '') // how a phone fills in its own number
+      after = after.replace(/\D/g, '').slice(0, PHONE_DIGITS)
+      // A digit too many is the one just typed, not the last one of the number
+      before = before.slice(0, PHONE_DIGITS - after.length)
+      const phone = formatPhone(before + after)
+      before = formatPhone(before)
+      after = phone.slice(before.length)
+    } else if (this.msTyping === 'no-spaces') {
       before = before.replace(/\s/g, '')
       after = after.replace(/\s/g, '')
     } else {

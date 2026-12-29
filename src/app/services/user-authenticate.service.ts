@@ -30,8 +30,4 @@ export class UserAuthenticateService {
   public getUser(id:number) {
     return this.http.get<User>(`${this.baseUrl}/selectOne?id=${id}`, {headers: {Authorization: `Bearer ${this.jwtResponse.token}`}})
   }
-
-  public editUser(user: any) {
-    return this.http.put<User>(`${this.baseUrl}/updateOne`, user, {headers: {Authorization: `Bearer ${this.jwtResponse.token}`}})
-  }
 }

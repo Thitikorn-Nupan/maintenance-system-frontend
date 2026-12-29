@@ -25,6 +25,7 @@ import {MyInvoicesComponent} from "./components/my-invoices/my-invoices.componen
 import {NewInvoiceDialogComponent} from "./components/new-invoice-dialog/new-invoice-dialog.component";
 import {PopUpComponent} from "./components/pop-up/pop-up.component";
 import {ThaiAddressComponent} from "./components/thai-address/thai-address.component";
+import {ConfirmEmailComponent} from "./components/confirm-email/confirm-email.component";
 import {SelectComponent} from "./components/select/select.component";
 import {DateComponent} from "./components/date/date.component";
 import {PaginationComponent} from "./components/pagination/pagination.component";
@@ -59,6 +60,7 @@ import {AlertInterceptor} from "./alerts/alert.interceptor";
     PaginationComponent,
     ThaiAddressComponent,
     SelectComponent,
+    ConfirmEmailComponent,
     DateComponent,
     IconComponent,
     AlertsComponent,

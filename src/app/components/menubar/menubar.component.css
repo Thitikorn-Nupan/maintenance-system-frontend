@@ -83,6 +83,13 @@
   text-overflow: ellipsis;
 }
 
+.account-photo {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .chevron {
   transition: transform .18s ease;
 }
@@ -110,18 +117,6 @@
 .align-end {
   right: 0;
   left: auto;
-}
-
-.account-info {
-  margin: 0 0 4px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--ms-line);
-}
-
-.account-info span {
-  display: block;
-  color: var(--ms-muted);
-  font-size: 13px;
 }
 
 .logout {

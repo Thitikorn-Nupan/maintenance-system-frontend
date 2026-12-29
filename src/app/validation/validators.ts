@@ -53,6 +53,14 @@ export const phoneDigits = (phone: string): string => phone.replace(/[\s-]/g, ''
 export const phoneNumber: ValidatorFn = control =>
   /^\d{9,10}$/.test(phoneDigits(textOf(control))) ? null : {message: 'Enter a phone number of 9 or 10 digits.'}
 
+/** 0812345678 as 081-234-5678, also while it is still being typed */
+export const formatPhone = (phone: string): string =>
+  phoneDigits(phone).replace(/^(\d{3})(\d)/, '$1-$2').replace(/^(\d{3}-\d{3})(\d)/, '$1-$2')
+
+/** For a field with msTyping="phone" */
+export const mobilePhone: ValidatorFn = control =>
+  /^0\d{9}$/.test(phoneDigits(textOf(control))) ? null : {message: 'Enter 10 digits that start with 0.'}
+
 export const today = (): string => formatDate(new Date(), 'yyyy-MM-dd', 'en-US')
 
 export const pastDate: ValidatorFn = control =>
