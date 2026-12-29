@@ -2,6 +2,7 @@ import {Component, DestroyRef, inject, OnInit} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, Router} from "@angular/router";
 import {Invoice} from "../../entities/invoice";
+import {Problem} from "../../entities/problem";
 import {InvoiceService} from "../../services/invoice.service";
 import {WebStorageService} from "../../services/web-storage.service";
 import {countTypes, TypeCount} from "../../utils/count-types";
@@ -25,6 +26,7 @@ export class InvoicesComponent implements OnInit {
   protected types : TypeCount[] = []
   protected selectedType : string | null = null
   protected formOpen = false
+  protected reportOpen = false
   /** The invoice detail shown in the dialog; null while it is closed */
   protected openedIvId : number | null = null
   /** The invoice that was just created, which stands out in the table */
@@ -78,6 +80,10 @@ export class InvoicesComponent implements OnInit {
     return this.invoices!.filter(({iId, invoiceDetail: {problem, user, company}}) =>
       (this.selectedType === null || problem.type === this.selectedType)
       && matchesSearch(this.searchText, [String(iId), user.fullname, user.roomNumber, company.name]))
+  }
+
+  protected get problems(): Problem[] {
+    return this.invoices!.map(invoice => invoice.invoiceDetail.problem)
   }
 
   protected totalOf(invoices: Invoice[]): number {

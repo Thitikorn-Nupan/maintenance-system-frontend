@@ -2,6 +2,7 @@ import {Injectable} from '@angular/core';
 import {HttpClient} from "@angular/common/http";
 import {map, Observable} from "rxjs";
 import {InvoiceDetail} from "../entities/invoice-detail";
+import {fileFrom} from "../utils/file-from";
 import {environment} from "../../environments/environment.development";
 import {alertOn} from "../alerts/alert.interceptor";
 import {WebStorageService} from "./web-storage.service";
@@ -27,10 +28,7 @@ export class InvoiceDetailService {
       headers: {Authorization: `Bearer ${this.jwtResponse.token}`},
       observe: 'response',
       responseType: 'blob'
-    }).pipe(map(response => {
-      const name = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1]
-      return new File([response.body!], name ?? 'invoice.pdf', {type: 'application/pdf'})
-    }));
+    }).pipe(map(response => fileFrom(response, 'invoice.pdf')));
   }
 
   public editInvoiceDetail(invoiceDetail: InvoiceDetail): Observable<Boolean> {

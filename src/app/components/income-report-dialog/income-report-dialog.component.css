@@ -1,0 +1,33 @@
+:host ms-file-preview {
+  min-height: 0;
+}
+
+.options {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid var(--ms-line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.dates .error {
+  margin-bottom: 0;
+}
+
+.choices label > span {
+  line-height: 1.35;
+}
+
+.use {
+  display: block;
+  color: var(--ms-muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+@media (max-width: 640px) {
+  .options { padding: 12px; }
+  .pair:not(.dates) { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}

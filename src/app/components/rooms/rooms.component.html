@@ -1,0 +1,91 @@
+<main class="page">
+  <div class="top">
+    <div>
+      <h1>Rooms</h1>
+      <p class="intro">The rooms of the dormitory. When you add or edit a user, you choose their room from this list.</p>
+    </div>
+    <button class="action new" type="button" (click)="openForm(null)"><ms-icon name="plus"></ms-icon>New room</button>
+  </div>
+
+  <div *ngIf="!rooms && !loadFailed" class="message" role="status">
+    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading rooms…
+  </div>
+
+  <div *ngIf="loadFailed" class="message" role="alert">
+    <p>The rooms could not be loaded. Check your connection and try again.</p>
+    <button class="action" type="button" (click)="loadRooms()">Try again</button>
+  </div>
+
+  <ng-container *ngIf="rooms && !loadFailed">
+    <div class="filters">
+      <label class="search">
+        <ms-icon name="search"></ms-icon>
+        <span class="visually-hidden">Search rooms</span>
+        <input type="search" placeholder="Room or resident" [(ngModel)]="searchText" (ngModelChange)="page = 1"/>
+      </label>
+      <div class="types" role="group" aria-label="Residents">
+        <button type="button" class="type" [attr.aria-pressed]="selectedGroup === null" (click)="selectGroup(null)">
+          <ms-icon name="grid"></ms-icon>All <span class="count">{{ rooms.length }}</span>
+        </button>
+        <button *ngFor="let group of groups" type="button" class="type" [attr.aria-pressed]="selectedGroup === group.name" (click)="selectGroup(group.name)">
+          <ms-icon [name]="group.icon"></ms-icon>{{ group.name }} <span class="count">{{ group.count }}</span>
+        </button>
+      </div>
+    </div>
+
+    <ng-container *ngIf="visibleRooms as shown">
+      <p class="visually-hidden" role="status">{{ shown.length }} rooms shown</p>
+
+      <div *ngIf="!shown.length" class="message">
+        <p>{{ rooms.length ? 'No room matches these filters.' : 'No rooms have been added yet.' }}</p>
+        <button *ngIf="rooms.length" class="action" type="button" (click)="clearFilters()">Clear filters</button>
+      </div>
+
+      <ng-container *ngIf="shown.length">
+        <table #list>
+          <thead>
+            <tr>
+              <th scope="col">Room</th>
+              <th scope="col">Residents</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let room of pageOf(shown, page); trackBy: roomId" [class.just-created]="room.rid === newId">
+              <td class="room"><strong>{{ room.roomNumber }}</strong></td>
+              <td class="residents">{{ namesOf(room) }}<span *ngIf="!room.residents.length" class="muted">Empty</span></td>
+              <td class="buttons">
+                <button class="action" type="button" (click)="openForm(room)" [attr.aria-label]="'Edit room ' + room.roomNumber">Edit</button>
+                <button class="action danger" type="button" (click)="roomToDelete = room" [attr.aria-label]="'Delete room ' + room.roomNumber"><ms-icon name="trash"></ms-icon></button>
+              </td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr><th scope="row" colspan="3">Total of {{ shown.length }} {{ shown.length === 1 ? 'room' : 'rooms' }}</th></tr>
+          </tfoot>
+        </table>
+        <ms-pagination [total]="shown.length" [(page)]="page" [list]="list"></ms-pagination>
+      </ng-container>
+    </ng-container>
+  </ng-container>
+</main>
+
+<ms-room-dialog
+  *ngIf="formOpen"
+  [room]="editedRoom"
+  (saved)="loadRooms(!editedRoom)"
+  (closed)="closeForm()"
+></ms-room-dialog>
+
+<pop-up
+  *ngIf="roomToDelete as room"
+  [visible]="true"
+  [headerTitle]="room.residents.length ? 'Room ' + room.roomNumber + ' is occupied' : 'Delete room ' + room.roomNumber + '?'"
+  [iconMode]="room.residents.length ? 'WARN' : 'CONFIRM'"
+  [body]="room.residents.length
+    ? namesOf(room) + (room.residents.length === 1 ? ' lives' : ' live') + ' here. Give them another room on the Users page first, then delete this one.'
+    : 'Nobody lives in this room. It will no longer be offered for users.'"
+  [okLabel]="room.residents.length ? 'OK' : 'Delete'"
+  (closeEvent)="roomToDelete = null"
+  (okEvent)="confirmDelete()">
+</pop-up>

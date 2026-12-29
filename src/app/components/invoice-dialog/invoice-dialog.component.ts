@@ -1,6 +1,7 @@
 import {Component, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild} from '@angular/core';
 import {FormControl, FormGroup} from "@angular/forms";
 import {Router} from "@angular/router";
+import {Observable} from "rxjs";
 import {InvoiceDetail} from "../../entities/invoice-detail";
 import {InvoiceDetailService} from "../../services/invoice-detail.service";
 import {WebStorageService} from "../../services/web-storage.service";
@@ -30,6 +31,8 @@ export class InvoiceDialogComponent implements OnInit {
   protected loadFailed = false
   protected mode : Mode = 'view'
   protected saving = false
+  /** Asks the backend for the PDF each time the preview is opened */
+  protected pdf! : Observable<File>
   /** What to do once the user agrees to lose their edits; null while nothing is being asked */
   protected pendingDiscard : 'close' | 'view' | null = null
 
@@ -50,6 +53,7 @@ export class InvoiceDialogComponent implements OnInit {
               private readonly host: ElementRef<HTMLElement>) {}
 
   ngOnInit(): void {
+    this.pdf = this.invoiceDetailService.getInvoicePdf(this.ivId)
     this.load()
   }
 

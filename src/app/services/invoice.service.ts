@@ -1,7 +1,8 @@
 import {Injectable} from '@angular/core';
 import {HttpClient} from "@angular/common/http";
-import {Observable} from "rxjs";
+import {map, Observable} from "rxjs";
 import {Invoice} from "../entities/invoice";
+import {fileFrom} from "../utils/file-from";
 import {environment} from "../../environments/environment.development";
 import {alertOn} from "../alerts/alert.interceptor";
 import {WebStorageService} from "./web-storage.service";
@@ -12,6 +13,9 @@ export type NewInvoice = {
   dateCreate: string
   invoiceDetail: {uid: number, pid: number, cid: number, cost: number, dateStart: string, dateEnd: string, description: string}
 }
+
+/** The first and last day, and the type of work. What is left out does not matter */
+export type IncomeFilter = {from?: string, to?: string, pid?: number}
 
 @Injectable({
   providedIn: 'root'
@@ -30,6 +34,16 @@ export class InvoiceService {
   /** Only those of the user who is logged in */
   public getMyInvoices(): Observable<Invoice[]> {
     return this.http.get<Invoice[]>(`${this.baseUrl}/selectAllMine`, {headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
+  }
+
+  /** What was billed in a period, as a file made by the backend */
+  public getIncomeReport(format: 'pdf' | 'excel', filter: IncomeFilter): Observable<File> {
+    return this.http.get(`${this.baseUrl}/income/${format}`, {
+      params: filter,
+      headers: {Authorization: `Bearer ${this.jwtResponse.token}`},
+      observe: 'response',
+      responseType: 'blob'
+    }).pipe(map(response => fileFrom(response, format === 'pdf' ? 'income-report.pdf' : 'income-report.xlsx')));
   }
 
   public removeInvoice(iId: number): Observable<Boolean> {

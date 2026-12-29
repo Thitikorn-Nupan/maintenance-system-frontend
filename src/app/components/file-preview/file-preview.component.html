@@ -1,0 +1,41 @@
+<div class="body" tabindex="0" role="region" [attr.aria-label]="kind + ' preview'">
+  <ng-content></ng-content>
+
+  <p *ngIf="state === 'loading'" role="status">
+    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Preparing the {{ kind }} file…
+  </p>
+  <p *ngIf="state === 'no-preview'" role="alert">This browser cannot show the preview. You can still download the file.</p>
+  <div *ngIf="state === 'failed'" role="alert">
+    <p>The {{ kind }} file could not be created. Check your connection and try again.</p>
+    <div class="buttons">
+      <button class="action" type="button" (click)="load()">Try again</button>
+    </div>
+  </div>
+
+  <div #pages class="pages"></div>
+
+  <div *ngIf="sheet" class="workbook">
+    <div class="tabs" role="group" aria-label="Sheets">
+      <button *ngFor="let other of sheets" type="button" [attr.aria-pressed]="other === sheet" (click)="sheet = other">{{ other.name }}</button>
+    </div>
+    <div class="cells" tabindex="0" role="region" [attr.aria-label]="'Sheet ' + sheet.name">
+      <table>
+        <thead><tr><th *ngFor="let column of sheet.columns" scope="col" [class.number]="column.isNumber">{{ column.name }}</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let row of sheet.rows | slice: 0 : rowsShown">
+            <td *ngFor="let cell of row; index as index" [class.number]="sheet.columns[index].isNumber">{{ cell }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="amount">
+      {{ sheet.rows.length > rowsShown ? 'The first ' + rowsShown + ' of ' + sheet.rows.length + ' rows. The file has all of them.' : sheet.rows.length + (sheet.rows.length === 1 ? ' row' : ' rows') }}
+    </p>
+  </div>
+</div>
+
+<footer>
+  <button class="action" type="button" (click)="leave.emit()">{{ leaveLabel }}</button>
+  <button *ngIf="canPrint && kind === 'PDF'" class="action" type="button" [disabled]="!file || printing" (click)="print()"><ms-icon name="print"></ms-icon>Print</button>
+  <button class="action primary" type="button" [disabled]="!file" (click)="download()"><ms-icon name="download"></ms-icon>Download</button>
+</footer>

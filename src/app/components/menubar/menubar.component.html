@@ -43,6 +43,9 @@
           <a *ngIf="isAdmin" class="nav-entry" routerLink="/users" routerLinkActive="current" ariaCurrentWhenActive="page">
             <ms-icon name="users"></ms-icon>Users
           </a>
+          <a *ngIf="isAdmin" class="nav-entry" routerLink="/rooms" routerLinkActive="current" ariaCurrentWhenActive="page">
+            <ms-icon name="door"></ms-icon>Rooms
+          </a>
           <a class="nav-entry" routerLink="/companies" routerLinkActive="current" ariaCurrentWhenActive="page">
             <ms-icon name="building"></ms-icon>Companies
           </a>
@@ -65,6 +68,7 @@
             </button>
             <div *ngIf="openDropdown === 'create'" id="create-menu" class="submenu">
               <a class="nav-entry" routerLink="/users" [queryParams]="{form: 'new'}">New user</a>
+              <a class="nav-entry" routerLink="/rooms" [queryParams]="{form: 'new'}">New room</a>
               <a class="nav-entry" routerLink="/companies" [queryParams]="{form: 'new'}">New company</a>
               <a class="nav-entry" routerLink="/invoices" [queryParams]="{form: 'new'}">New invoice</a>
             </div>

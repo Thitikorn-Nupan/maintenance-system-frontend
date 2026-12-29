@@ -63,7 +63,7 @@
               </td>
               <td class="birthday"><ng-container *ngIf="user.birthday; else none">{{ user.birthday | date: 'd MMM y' }}</ng-container></td>
               <td class="buttons">
-                <button class="action" type="button" (click)="openForm(user)" [attr.aria-label]="'Edit ' + user.fullname">Edit</button>
+                <button class="action" type="button" (click)="openForm(user)" [attr.aria-label]="(user.authorities === 'admin' ? 'View ' : 'Edit ') + user.fullname">{{ user.authorities === 'admin' ? 'View' : 'Edit' }}</button>
                 <button *ngIf="user.authorities !== 'admin'" class="action danger" type="button" (click)="userToDelete = user" [attr.aria-label]="'Delete ' + user.fullname"><ms-icon name="trash"></ms-icon></button>
               </td>
             </tr>

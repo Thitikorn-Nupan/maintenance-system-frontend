@@ -2,6 +2,21 @@
   display: none;
 }
 
+.top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.action:disabled {
+  opacity: .6;
+}
+
+@media (max-width: 640px) {
+  .top-actions { width: 100%; }
+  .top-actions .action { flex: 1 1 100%; justify-content: center; }
+}
+
 /* A short card: who and how much on top, the rest below */
 @media (max-width: 860px) {
   tbody tr { grid-template: "resident cost" "work invoice" "company company" "buttons buttons" / minmax(0, 1fr) auto; }

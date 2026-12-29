@@ -3,6 +3,12 @@
   .main-links .nav-entry > ms-icon:not(.chevron) { display: none; }
 }
 
+/* The narrowest desktop bar still holds every entry of an admin with a long name */
+@media (min-width: 992px) and (max-width: 1099.98px) {
+  .header-inner { gap: 16px; }
+  .nav-entry { padding: 8px 9px; }
+}
+
 @media (max-width: 991.98px) {
   .header-inner {
     justify-content: space-between;

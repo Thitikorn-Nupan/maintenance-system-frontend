@@ -14,6 +14,8 @@ export class DialogComponent implements AfterViewInit, OnDestroy {
   @Input({required: true}) public icon! : string
   @Input({required: true}) public heading! : string
   @Input() public subheading = ''
+  /** For content like a table that needs more room */
+  @Input() public wide = false
   /** The user pressed X or Esc, or clicked outside */
   @Output() public readonly leave = new EventEmitter<void>()
   /** The browser closed the dialog itself */

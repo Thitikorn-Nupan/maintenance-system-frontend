@@ -2,11 +2,14 @@ import {formatDate} from '@angular/common';
 import {Component, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild} from '@angular/core';
 import {FormControl, FormGroup} from "@angular/forms";
 import {User} from "../../entities/user";
+import {RoomService} from "../../services/room.service";
 import {UserService} from "../../services/user.service";
-import {email, errorOf, newPassword, optional, pastDate, phoneDigits, phoneNumber, required, roomNumber, today, INVALID_FIELD} from "../../validation/validators";
+import {WebStorageService} from "../../services/web-storage.service";
+import {email, errorOf, newPassword, optional, pastDate, phoneDigits, phoneNumber, required, today, INVALID_FIELD} from "../../validation/validators";
 import {DialogComponent} from "../dialog/dialog.component";
+import {Option} from "../select/select.component";
 
-/** Form in a modal that adds a resident, or edits the given user and their login */
+/** Form in a modal that adds a resident, or edits the given one and their login. Of an administrator it only shows the details */
 @Component({
   selector: 'ms-user-dialog',
   templateUrl: './user-dialog.component.html',
@@ -21,6 +24,13 @@ export class UserDialogComponent implements OnInit {
 
   @ViewChild(DialogComponent) private dialog! : DialogComponent
 
+  /** The rooms to choose from, lowest number first */
+  protected rooms : Option[] = []
+  protected roomPlaceholder = 'Loading rooms…'
+  protected roomsFailed = false
+  /** Administrators change their own details in the account settings. The backend has the same rule */
+  protected viewOnly = false
+  protected isMe = false
   protected saving = false
   protected askDiscard = false
   protected readonly today = today()
@@ -28,7 +38,7 @@ export class UserDialogComponent implements OnInit {
 
   protected readonly form = new FormGroup({
     fullname: new FormControl('', {nonNullable: true, validators: required('Enter the full name.')}),
-    roomNumber: new FormControl('', {nonNullable: true, validators: roomNumber}),
+    roomNumber: new FormControl('', {nonNullable: true, validators: required('Choose a room.')}),
     phone: new FormControl('', {nonNullable: true, validators: phoneNumber}),
     birthday: new FormControl('', {nonNullable: true, validators: optional(pastDate)}),
     gender: new FormControl('', {nonNullable: true}),
@@ -41,16 +51,19 @@ export class UserDialogComponent implements OnInit {
   }})
 
   constructor(private readonly userService: UserService,
+              private readonly roomService: RoomService,
+              private readonly webStorageService: WebStorageService,
               private readonly host: ElementRef<HTMLElement>) {}
 
   ngOnInit(): void {
-    if (!this.user) return
-    const {fullname, roomNumber: room, phone, birthday, gender, email: address, authorities} = this.user
-    if (authorities === 'admin') { // does not need to live in the dormitory, but does need to log in
-      this.form.controls.roomNumber.setValidators(optional(roomNumber))
-      this.form.controls.phone.setValidators(optional(phoneNumber))
-      this.form.controls.email.setValidators(email)
+    if (this.user?.authorities === 'admin') {
+      this.viewOnly = true
+      this.isMe = this.user.id === this.webStorageService.getUserFormToken()?.id
+      return
     }
+    this.loadRooms()
+    if (!this.user) return
+    const {fullname, roomNumber: room, phone, birthday, gender, email: address} = this.user
     this.form.reset({
       fullname: fullname ?? '',
       roomNumber: room ?? '',
@@ -58,6 +71,22 @@ export class UserDialogComponent implements OnInit {
       birthday: birthday ? formatDate(birthday, 'yyyy-MM-dd', 'en-US') : '',
       gender: gender ?? '',
       email: address ?? ''
+    })
+  }
+
+  protected loadRooms(): void {
+    this.roomsFailed = false
+    this.roomService.getAllRooms().subscribe({
+      next: rooms => {
+        this.rooms = rooms
+          .map(({roomNumber, residents}) => ({value: roomNumber, label: roomNumber, note: residents.length ? 'Occupied' : 'Empty'}))
+          .sort((a, b) => a.label.localeCompare(b.label, 'en', {numeric: true}))
+        this.roomPlaceholder = rooms.length ? 'Choose a room' : 'No rooms yet. Add one on the Rooms page'
+      },
+      error: () => {
+        this.roomsFailed = true
+        this.roomPlaceholder = 'Choose a room'
+      }
     })
   }
 
@@ -94,6 +123,12 @@ export class UserDialogComponent implements OnInit {
       },
       error: response => {
         this.stopSaving()
+        if (/^Room .* does not exist/.test(response.error?.message)) { // deleted or renamed since the form was opened
+          this.loadRooms()
+          this.form.controls.roomNumber.setErrors({message: 'This room no longer exists. Choose another room.'})
+          this.host.nativeElement.querySelector<HTMLElement>('#user-room')?.focus()
+          return
+        }
         const taken = /Duplicate entry .* for key '(?:users\.)?(phone|email)'/.exec(response.error?.message)?.[1] as 'phone' | 'email' | undefined
         if (taken) {
           this.form.controls[taken].setErrors({message: `Another user already has this ${taken === 'phone' ? 'phone number' : 'email'}.`})

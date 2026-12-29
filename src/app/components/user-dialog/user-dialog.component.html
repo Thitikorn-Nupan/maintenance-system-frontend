@@ -1,12 +1,25 @@
 <ms-dialog
-  icon="user"
-  [heading]="user ? 'Edit user' : 'New user'"
+  [icon]="viewOnly ? 'shield' : 'user'"
+  [heading]="viewOnly ? 'Administrator' : user ? 'Edit user' : 'New user'"
   [subheading]="user ? user.fullname + ', ID ' + user.id : 'Add a person living in the dormitory'"
   (leave)="leave()"
   (closed)="closed.emit()"
 >
   <div class="body">
-    <form id="user-form" [formGroup]="form" (ngSubmit)="save()" autocomplete="off" novalidate>
+    <ng-container *ngIf="viewOnly && user">
+      <p class="protected"><ms-icon name="shield"></ms-icon><span *ngIf="isMe; else other">This is you. Change your details in <a routerLink="/user-edit-form">Account settings</a>.</span></p>
+      <ng-template #other><span>Only this administrator can change these details, in their own Account settings.</span></ng-template>
+      <dl>
+        <div><dt>Full name</dt><dd>{{ user.fullname }}</dd></div>
+        <div><dt>Email for login</dt><dd>{{ user.email }}</dd></div>
+        <div><dt>Phone</dt><dd>{{ user.phone || 'Not set' }}</dd></div>
+        <div><dt>Room</dt><dd>{{ user.roomNumber || 'No room' }}</dd></div>
+        <div><dt>Birthday</dt><dd>{{ user.birthday ? (user.birthday | date: 'd MMM y') : 'Not set' }}</dd></div>
+        <div><dt>Gender</dt><dd>{{ user.gender === 'male' ? 'Male' : user.gender === 'female' ? 'Female' : 'Not set' }}</dd></div>
+      </dl>
+    </ng-container>
+
+    <form *ngIf="!viewOnly" id="user-form" [formGroup]="form" (ngSubmit)="save()" autocomplete="off" novalidate>
       <div class="field">
         <label for="user-fullname">Full name</label>
         <input
@@ -18,11 +31,14 @@
       <div class="pair">
         <div class="field">
           <label for="user-room">Room</label>
-          <input
-            id="user-room" type="text" placeholder="7/16" msTyping="no-spaces" formControlName="roomNumber"
-            [attr.aria-invalid]="!!errorOf(form.controls.roomNumber)" aria-describedby="user-room-error"
-          />
-          <p id="user-room-error" class="error">{{ errorOf(form.controls.roomNumber) }}</p>
+          <ms-select
+            inputId="user-room" formControlName="roomNumber" [options]="rooms" [placeholder]="roomPlaceholder"
+            [invalid]="!!errorOf(form.controls.roomNumber)" describedBy="user-room-error"
+          ></ms-select>
+          <p id="user-room-error" class="error">
+            <ng-container *ngIf="!roomsFailed; else retry">{{ errorOf(form.controls.roomNumber) }}</ng-container>
+            <ng-template #retry>The rooms could not be loaded. <button class="retry" type="button" (click)="loadRooms()">Try again</button></ng-template>
+          </p>
         </div>
         <div class="field">
           <label for="user-phone">Phone</label>
@@ -53,7 +69,7 @@
 
       <section class="login">
         <h3>Login</h3>
-        <p class="optional">{{ user?.authorities === 'admin' ? 'What this administrator logs in with.' : 'Lets this person log in and see their own invoices. Leave empty for no login.' }}</p>
+        <p class="optional">Lets this person log in and see their own invoices. Leave empty for no login.</p>
         <div class="field">
           <label for="user-email">Email</label>
           <input
@@ -74,8 +90,8 @@
 
   <footer>
     <ng-container *ngIf="!askDiscard; else discard">
-      <button class="action" type="button" [disabled]="saving" (click)="leave()">Cancel</button>
-      <button class="action primary" type="submit" form="user-form" [disabled]="saving">{{ saving ? 'Saving…' : user ? 'Save changes' : 'Add user' }}</button>
+      <button class="action" type="button" [disabled]="saving" (click)="leave()">{{ viewOnly ? 'Close' : 'Cancel' }}</button>
+      <button *ngIf="!viewOnly" class="action primary" type="submit" form="user-form" [disabled]="saving">{{ saving ? 'Saving…' : user ? 'Save changes' : 'Add user' }}</button>
     </ng-container>
     <ng-template #discard>
       <p class="question" role="alert">Discard your changes?</p>

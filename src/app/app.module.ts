@@ -7,6 +7,8 @@ import {ProblemAndInvoiceDetailsComponent} from './components/problem-and-invoic
 import {HTTP_INTERCEPTORS, HttpClientModule} from "@angular/common/http";
 import {LoginComponent} from './components/login/login.component';
 import {FormsModule, ReactiveFormsModule} from "@angular/forms";
+import {RoomsComponent} from "./components/rooms/rooms.component";
+import {RoomDialogComponent} from "./components/room-dialog/room-dialog.component";
 import {UsersComponent} from "./components/users/users.component";
 import {CompaniesComponent} from './components/companies/companies.component';
 import {InvoicesComponent} from './components/invoices/invoices.component';
@@ -14,7 +16,8 @@ import {DialogComponent} from "./components/dialog/dialog.component";
 import {FooterComponent} from './components/footer/footer.component';
 import {CompanyDialogComponent} from "./components/company-dialog/company-dialog.component";
 import {UserDialogComponent} from "./components/user-dialog/user-dialog.component";
-import {InvoicePdfComponent} from "./components/invoice-pdf/invoice-pdf.component";
+import {FilePreviewComponent} from "./components/file-preview/file-preview.component";
+import {IncomeReportDialogComponent} from "./components/income-report-dialog/income-report-dialog.component";
 import {InvoiceDialogComponent} from './components/invoice-dialog/invoice-dialog.component';
 import {UserEditComponent} from './components/user-edit/user-edit.component';
 import {SignUpComponent} from "./components/sign-up/sign-up.component";
@@ -41,6 +44,7 @@ import {AlertInterceptor} from "./alerts/alert.interceptor";
     ProblemAndInvoiceDetailsComponent,
     LoginComponent,
     UsersComponent,
+    RoomsComponent,
     MyInvoicesComponent,
     CompaniesComponent,
     InvoicesComponent,
@@ -48,8 +52,10 @@ import {AlertInterceptor} from "./alerts/alert.interceptor";
     FooterComponent,
     CompanyDialogComponent,
     UserDialogComponent,
+    RoomDialogComponent,
     InvoiceDialogComponent,
-    InvoicePdfComponent,
+    FilePreviewComponent,
+    IncomeReportDialogComponent,
     UserEditComponent,
     SignUpComponent,
     ForgotPasswordComponent,

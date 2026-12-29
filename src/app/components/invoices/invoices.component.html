@@ -4,7 +4,10 @@
       <h1>Invoices</h1>
       <p class="intro">Bill residents for maintenance work, and look up what was billed.</p>
     </div>
-    <button class="action new" type="button" (click)="formOpen = true"><ms-icon name="plus"></ms-icon>New invoice</button>
+    <div class="top-actions">
+      <button class="action" type="button" [disabled]="!invoices?.length" (click)="reportOpen = true"><ms-icon name="download"></ms-icon>Income report</button>
+      <button class="action new" type="button" (click)="formOpen = true"><ms-icon name="plus"></ms-icon>New invoice</button>
+    </div>
   </div>
 
   <div *ngIf="!invoices && !loadFailed" class="message" role="status">
@@ -87,6 +90,13 @@
   (created)="loadInvoices(true)"
   (closed)="closeForm()"
 ></ms-new-invoice-dialog>
+
+<ms-income-report-dialog
+  *ngIf="reportOpen"
+  [problems]="problems"
+  [type]="selectedType"
+  (closed)="reportOpen = false"
+></ms-income-report-dialog>
 
 <ms-invoice-dialog
   *ngIf="openedIvId !== null"

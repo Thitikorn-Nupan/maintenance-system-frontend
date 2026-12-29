@@ -5,7 +5,7 @@
   (leave)="leave('close')"
   (closed)="closed.emit()"
 >
-  <ms-invoice-pdf *ngIf="mode === 'pdf'" [ivId]="ivId" (back)="showMode('view')"></ms-invoice-pdf>
+  <ms-file-preview *ngIf="mode === 'pdf'" [source]="pdf" (leave)="showMode('view')"></ms-file-preview>
 
   <div *ngIf="mode !== 'pdf'" class="body">
     <p *ngIf="!detail && !loadFailed" role="status">

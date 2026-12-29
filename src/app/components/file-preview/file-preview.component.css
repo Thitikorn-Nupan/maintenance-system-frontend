@@ -1,0 +1,104 @@
+:host {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.body {
+  min-height: 60dvh;
+  background: #e9eee6;
+}
+
+.pages {
+  display: grid;
+  gap: 16px;
+}
+
+/* The canvases are added by code, so they do not carry this component's style scope */
+.pages ::ng-deep canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fff;
+  box-shadow: 0 1px 6px #14291e33;
+}
+
+.workbook {
+  border: 1px solid var(--ms-line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border-bottom: 1px solid var(--ms-line);
+  overflow-x: auto;
+}
+
+.tabs button {
+  flex: none;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+}
+
+.tabs [aria-pressed="true"] {
+  background: #e5eddf;
+  font-weight: 600;
+}
+
+.tabs button:focus-visible, .cells:focus-visible {
+  outline: 3px solid var(--ms-focus);
+  outline-offset: -3px;
+}
+
+.cells {
+  max-height: 52dvh;
+  overflow: auto;
+}
+
+.cells table {
+  border-spacing: 0;
+  border-collapse: separate;
+  font-size: 14px;
+}
+
+.cells th, .cells td {
+  max-width: 300px;
+  padding: 7px 12px;
+  border-right: 1px solid var(--ms-line);
+  border-bottom: 1px solid var(--ms-line);
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cells th {
+  position: sticky;
+  top: 0;
+  background: #e5eddf;
+  font-weight: 600;
+}
+
+.cells .number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.amount {
+  padding: 8px 12px;
+  color: var(--ms-muted);
+  font-size: 14px;
+}
+
+@media (max-width: 640px) {
+  .body { min-height: 0; padding: 12px; }
+}

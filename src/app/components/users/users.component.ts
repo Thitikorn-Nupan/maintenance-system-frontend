@@ -38,7 +38,7 @@ export class UsersComponent implements OnInit {
   protected newId : number | null = null
   protected userToDelete : User | null = null
   protected formOpen = false
-  /** The user in the open form; null while adding a new one */
+  /** The user in the open form, which only shows an administrator; null while adding a new one */
   protected editedUser : User | null = null
   protected readonly userId = (_ : number, user : User) : number => user.id
   private readonly destroyRef = inject(DestroyRef)

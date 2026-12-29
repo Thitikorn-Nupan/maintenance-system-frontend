@@ -1,0 +1,45 @@
+<ms-dialog
+  icon="coins"
+  heading="Income report"
+  subheading="Look at it here first, then download it"
+  [wide]="true"
+  (leave)="dialog.close()"
+  (closed)="closed.emit()"
+>
+  <ms-file-preview [kind]="form.value.format === 'excel' ? 'Excel' : 'PDF'" [source]="file" leaveLabel="Close" (leave)="dialog.close()">
+    <form class="options" [formGroup]="form">
+      <div class="pair">
+        <div class="field">
+          <label for="report-period">Period</label>
+          <ms-select inputId="report-period" formControlName="period" [options]="periods"></ms-select>
+        </div>
+        <div class="field">
+          <label for="report-type">Type of work</label>
+          <ms-select inputId="report-type" formControlName="type" [options]="types"></ms-select>
+        </div>
+      </div>
+      <div *ngIf="form.value.period === OWN_DATES" class="pair dates">
+        <div class="field">
+          <label for="report-from">From</label>
+          <ms-date inputId="report-from" formControlName="from" [invalid]="!!errorOf(form.controls.from)" describedBy="report-from-error"></ms-date>
+          <p id="report-from-error" class="error">{{ errorOf(form.controls.from) }}</p>
+        </div>
+        <div class="field">
+          <label for="report-to">To</label>
+          <ms-date
+            inputId="report-to" formControlName="to" [min]="form.controls.from.value"
+            [invalid]="!!form.errors || !!errorOf(form.controls.to)" describedBy="report-to-error"
+          ></ms-date>
+          <p id="report-to-error" class="error">{{ form.errors?.['message'] ?? errorOf(form.controls.to) }}</p>
+        </div>
+      </div>
+      <fieldset>
+        <legend>File</legend>
+        <div class="choices">
+          <label><input type="radio" name="format" value="pdf" formControlName="format"/><span>PDF<span class="use">To print or send</span></span></label>
+          <label><input type="radio" name="format" value="excel" formControlName="format"/><span>Excel<span class="use">To work with the numbers</span></span></label>
+        </div>
+      </fieldset>
+    </form>
+  </ms-file-preview>
+</ms-dialog>

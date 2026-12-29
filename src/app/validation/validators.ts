@@ -40,11 +40,11 @@ export const email: ValidatorFn = control => {
 export const newPassword: ValidatorFn = control =>
   textOf(control).length >= 8 ? null : {message: 'Use at least 8 characters.'}
 
-// The database column holds 4 characters
+// The database column holds 10 characters
 export const roomNumber: ValidatorFn = control => {
   const text = textOf(control)
   if (!text) return {message: 'Enter the room number.'}
-  return text.length <= 4 ? null : {message: 'Use up to 4 characters, for example 7/16.'}
+  return text.length <= 10 ? null : {message: 'Use up to 10 characters, for example 7/16.'}
 }
 
 /** Phone numbers may be typed with dashes, and are saved without */

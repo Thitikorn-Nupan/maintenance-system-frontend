@@ -1,6 +1,48 @@
+.protected {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--ms-tint);
+}
+
+.protected ms-icon {
+  margin-top: 2px;
+}
+
+.protected a {
+  color: inherit;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 16px 24px;
+  margin: 0;
+}
+
+dt {
+  color: var(--ms-muted);
+  font-size: 15px;
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .optional {
   color: var(--ms-muted);
   font-weight: 400;
+}
+
+.retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
 }
 
 .login {

@@ -1,0 +1,6 @@
+/* A short card: the room and who lives there, the buttons below */
+@media (max-width: 860px) {
+  tbody tr { grid-template: "room residents" "buttons buttons" / auto minmax(0, 1fr); }
+  tbody .room { grid-area: room; font-size: 18px; }
+  tbody .residents { grid-area: residents; align-self: center; text-align: right; }
+}

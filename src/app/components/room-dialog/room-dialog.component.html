@@ -1,0 +1,36 @@
+<ms-dialog
+  icon="door"
+  [heading]="room ? 'Edit room' : 'New room'"
+  [subheading]="room ? 'Room ' + room.roomNumber : 'Add a room that users can be given'"
+  (leave)="leave()"
+  (closed)="closed.emit()"
+>
+  <div class="body">
+    <form id="room-form" [formGroup]="form" (ngSubmit)="save()" autocomplete="off" novalidate>
+      <p *ngIf="room?.residents?.length" class="context">
+        {{ room!.residents.length === 1 ? room!.residents[0].fullname + ' lives' : room!.residents.length + ' users live' }} here.
+        The new number also shows for them and on their invoices.
+      </p>
+      <div class="field">
+        <label for="room-number">Room number</label>
+        <input
+          #number id="room-number" type="text" maxlength="10" placeholder="7/16" autocapitalize="none" spellcheck="false" msTyping="no-spaces" formControlName="roomNumber"
+          [attr.aria-invalid]="!!errorOf(form.controls.roomNumber)" aria-describedby="room-number-error"
+        />
+        <p id="room-number-error" class="error">{{ errorOf(form.controls.roomNumber) }}</p>
+      </div>
+    </form>
+  </div>
+
+  <footer>
+    <ng-container *ngIf="!askDiscard; else discard">
+      <button class="action" type="button" [disabled]="saving" (click)="leave()">Cancel</button>
+      <button class="action primary" type="submit" form="room-form" [disabled]="saving">{{ saving ? 'Saving…' : room ? 'Save changes' : 'Add room' }}</button>
+    </ng-container>
+    <ng-template #discard>
+      <p class="question" role="alert">Discard your changes?</p>
+      <button class="action" type="button" (click)="askDiscard = false">Keep editing</button>
+      <button class="action danger" type="button" (click)="closeNow()">Discard</button>
+    </ng-template>
+  </footer>
+</ms-dialog>

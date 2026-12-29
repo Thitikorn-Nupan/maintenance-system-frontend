@@ -2,6 +2,7 @@ import {NgModule} from '@angular/core';
 import {RouterModule, Routes} from '@angular/router';
 import {ProblemAndInvoiceDetailsComponent} from "./components/problem-and-invoice-details/problem-and-invoice-details.component";
 import {LoginComponent} from "./components/login/login.component";
+import {RoomsComponent} from "./components/rooms/rooms.component";
 import {UsersComponent} from "./components/users/users.component";
 import {MyInvoicesComponent} from "./components/my-invoices/my-invoices.component";
 import {SignUpComponent} from "./components/sign-up/sign-up.component";
@@ -30,6 +31,7 @@ const routes: Routes = [
     path: '', canActivateChild: [allow('admin')], children: [
       {path: 'home', component: ProblemAndInvoiceDetailsComponent},
       {path: 'users', component: UsersComponent},
+      {path: 'rooms', component: RoomsComponent},
       {path: 'invoices', component: InvoicesComponent},
     ]
   },
