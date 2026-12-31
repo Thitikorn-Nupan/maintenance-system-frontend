@@ -4,6 +4,7 @@ import {Observable, tap} from "rxjs";
 import {alertOn} from "../alerts/alert.interceptor";
 import {User} from "../entities/user";
 import {environment} from "../../environments/environment.development";
+import {SocialCode, SocialProvider, titleOf} from "./social-login.service";
 import {WebStorageService} from "./web-storage.service";
 
 export interface Account {
@@ -14,7 +15,13 @@ export interface Account {
   readonly pendingEmail : string | null
   /** When the email may be changed again, or null when it may be changed now */
   readonly emailLockedUntil : string | null
+  /** Somebody who only uses LINE or Google has none */
+  readonly hasPassword : boolean
+  /** What else they log in with */
+  readonly socials : SocialProvider[]
 }
+
+export type Invitation = {fullname: string, email: string}
 
 export type AccountDetails = {fullname: string, phone: string | null, birthday: string | null, gender: string | null}
 
@@ -63,9 +70,30 @@ export class AccountService {
     return this.request('DELETE', '/email', alertOn('Email change cancelled', 'Email change not cancelled'))
   }
 
+  /** Connects the LINE or Google account that somebody just logged in to */
+  public connectSocial(code: SocialCode): Observable<Account> {
+    const title = titleOf(code.provider)
+    return this.request('POST', '/social', alertOn(`${title} connected`, `${title} not connected`), code)
+  }
+
+  public disconnectSocial(provider: SocialProvider): Observable<Account> {
+    const title = titleOf(provider)
+    return this.request('DELETE', `/social?provider=${provider}`, alertOn(`${title} disconnected`, `${title} not disconnected`))
+  }
+
   /** Takes the token from the email and answers with the new email. Works without being logged in */
   public confirmEmailChange(token: string): Observable<{email: string}> {
     return this.http.post<{email: string}>(`${this.baseUrl}/email/confirm`, {token})
+  }
+
+  /** Who an invitation is for. Works without being logged in, like the next one */
+  public findInvitation(token: string): Observable<Invitation> {
+    return this.http.post<Invitation>(`${this.baseUrl}/invitation`, {token})
+  }
+
+  /** Confirms the email of the invitation and sets the first password */
+  public acceptInvitation(token: string, password: string): Observable<{email: string}> {
+    return this.http.post<{email: string}>(`${this.baseUrl}/invitation/accept`, {token, password})
   }
 
   private request(method: string, path: string, context?: HttpContext, body?: unknown): Observable<Account> {
@@ -74,7 +102,7 @@ export class AccountService {
     }).pipe(tap(account => {
       this.account.set(account)
       // The login form fills in the remembered email, which may have changed
-      if (this.webStorageService.getLocal('loginEmail')) this.webStorageService.setLocal('loginEmail', account.user.email)
+      if (account.user.email && this.webStorageService.getLocal('loginEmail')) this.webStorageService.setLocal('loginEmail', account.user.email)
     }))
   }
 

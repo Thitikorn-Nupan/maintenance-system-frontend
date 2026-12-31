@@ -1,36 +1,54 @@
 <main class="auth-card">
-  <div class="auth-head">
-    <img src="assets/maintenance.png" width="60" height="60" alt=""/>
-    <h1>Create an account</h1>
-    <p class="intro">For residents, to see their own invoices</p>
-  </div>
-
-  <p *ngIf="failure" class="notice failure" role="alert"><ms-icon name="warning"></ms-icon>{{ failure }}</p>
-
-  <form [formGroup]="form" (ngSubmit)="signUp()" novalidate>
-    <div class="field">
-      <label for="sign-up-name">Full name</label>
-      <input
-        id="sign-up-name" type="text" maxlength="100" autocomplete="name" msTyping="words" formControlName="fullname"
-        [attr.aria-invalid]="!!errorOf(form.controls.fullname)" aria-describedby="sign-up-name-error"
-      />
-      <p id="sign-up-name-error" class="error">{{ errorOf(form.controls.fullname) }}</p>
+  <ng-container *ngIf="!sentTo">
+    <div class="auth-head">
+      <img src="assets/maintenance.png" width="60" height="60" alt=""/>
+      <h1>Create an account</h1>
+      <p class="intro">For residents, to see their own invoices</p>
     </div>
-    <div class="field">
-      <label for="sign-up-email">Email</label>
-      <input
-        id="sign-up-email" type="text" inputmode="email" maxlength="200" autocomplete="username" autocapitalize="none" spellcheck="false"
-        msTyping="no-spaces" formControlName="email"
-        [attr.aria-invalid]="!!errorOf(form.controls.email)" aria-describedby="sign-up-email-error"
-      />
-      <p id="sign-up-email-error" class="error">{{ errorOf(form.controls.email) }}</p>
+
+    <p *ngIf="failure" class="notice failure" role="alert"><ms-icon name="warning"></ms-icon>{{ failure }}</p>
+
+    <form [formGroup]="form" (ngSubmit)="signUp()" novalidate>
+      <div class="field">
+        <label for="sign-up-name">Full name</label>
+        <input
+          id="sign-up-name" type="text" maxlength="100" autocomplete="name" msTyping="words" formControlName="fullname"
+          [attr.aria-invalid]="!!errorOf(form.controls.fullname)" aria-describedby="sign-up-name-error"
+        />
+        <p id="sign-up-name-error" class="error">{{ errorOf(form.controls.fullname) }}</p>
+      </div>
+      <div class="field">
+        <label for="sign-up-email">Email</label>
+        <input
+          id="sign-up-email" type="text" inputmode="email" maxlength="200" autocomplete="email" autocapitalize="none" spellcheck="false"
+          msTyping="no-spaces" formControlName="email"
+          [attr.aria-invalid]="!!errorOf(form.controls.email)" aria-describedby="sign-up-email-error"
+        />
+        <p id="sign-up-email-error" class="error">{{ errorOf(form.controls.email) }}</p>
+      </div>
+      <p class="hint">We send a link to this email. With it you choose your password.</p>
+      <button class="action submit" type="submit" [disabled]="sending">{{ sending ? 'Sending…' : 'Continue' }}</button>
+    </form>
+
+    <ms-social-login verb="Sign up"></ms-social-login>
+  </ng-container>
+
+  <ng-container *ngIf="sentTo">
+    <div class="auth-head" role="status">
+      <span class="mark"><ms-icon name="mail"></ms-icon></span>
+      <h1>Check your inbox</h1>
+      <p class="intro">We sent a link to <strong>{{ sentTo }}</strong> Open it within 3 days to confirm your email and choose a password.</p>
     </div>
-    <ms-password-field fieldId="sign-up-password" autocomplete="new-password" hint="At least 8 characters" [control]="form.controls.password"></ms-password-field>
 
-    <button class="action submit" type="submit" [disabled]="saving">{{ saving ? 'Creating…' : 'Create account' }}</button>
-  </form>
+    <p *ngIf="failure" class="notice failure" role="alert"><ms-icon name="warning"></ms-icon>{{ failure }}</p>
+    <p *ngIf="sentAgain && !failure" class="notice" role="status"><ms-icon name="check"></ms-icon>We sent it again. Only the newest link works.</p>
 
-  <ms-social-login verb="Sign up"></ms-social-login>
+    <p class="hint">Nothing there? Look in the spam folder too.</p>
+    <div class="after">
+      <button class="action" type="button" [disabled]="sending || countdown.secondsLeft > 0" (click)="signUp()">{{ sending ? 'Sending…' : countdown.secondsLeft ? 'Send again in ' + countdown.secondsLeft + ' s' : 'Send again' }}</button>
+      <button class="action" type="button" [disabled]="sending" (click)="changeEmail()">Change email</button>
+    </div>
+  </ng-container>
 
   <p class="auth-switch">Have an account? <a class="link" routerLink="/login">Log in</a></p>
 </main>

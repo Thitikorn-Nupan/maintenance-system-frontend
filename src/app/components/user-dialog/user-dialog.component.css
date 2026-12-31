@@ -60,3 +60,23 @@ dd {
 .login .field {
   margin-top: 12px;
 }
+
+.waiting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--ms-tint);
+}
+
+.waiting p {
+  flex: 1 1 220px;
+  overflow-wrap: anywhere;
+}
+
+.waiting strong {
+  font-weight: 600;
+}

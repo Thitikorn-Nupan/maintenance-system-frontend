@@ -1,0 +1,26 @@
+.hint {
+  margin: 0 0 16px;
+  color: var(--ms-muted);
+}
+
+.after {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.after .action {
+  justify-content: center;
+}
+
+.after .action:disabled {
+  opacity: .6;
+}
+
+.auth-head + .hint {
+  text-align: center;
+}
+
+@media (max-width: 400px) {
+  .after { grid-template-columns: 1fr; }
+}

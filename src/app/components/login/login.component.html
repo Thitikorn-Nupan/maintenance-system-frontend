@@ -31,7 +31,7 @@
     <button class="action submit" type="submit" [disabled]="loggingIn">{{ loggingIn ? 'Logging in…' : 'Log in' }}</button>
   </form>
 
-  <ms-social-login verb="Log in"></ms-social-login>
+  <ms-social-login verb="Log in" [remember]="form.controls.remember.value"></ms-social-login>
 
   <p class="auth-switch">No account yet? <a class="link" routerLink="/sign-up">Sign up</a></p>
 </main>

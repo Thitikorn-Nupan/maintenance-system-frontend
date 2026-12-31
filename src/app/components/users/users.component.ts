@@ -2,22 +2,24 @@ import {Component, DestroyRef, inject, OnInit} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, Router} from "@angular/router";
 import {User} from "../../entities/user";
+import {titleOf} from "../../services/social-login.service";
 import {UserService} from "../../services/user.service";
 import {WebStorageService} from "../../services/web-storage.service";
 import {matchesSearch} from "../../utils/matches-search";
 import {pageOf} from "../../utils/page-of";
 
-type GroupName = 'Administrators' | 'With login' | 'No login yet'
+type GroupName = 'Administrators' | 'With login' | 'Invited' | 'No login yet'
 
 /** The filter buttons above the table. Everybody is in exactly one group */
 const GROUPS : {name: GroupName, icon: string}[] = [
   {name: 'Administrators', icon: 'shield'},
   {name: 'With login', icon: 'key'},
+  {name: 'Invited', icon: 'mail'},
   {name: 'No login yet', icon: 'user'}
 ]
 
 const groupOf = (user: User): GroupName =>
-  user.authorities === 'admin' ? 'Administrators' : user.email ? 'With login' : 'No login yet'
+  user.authorities === 'admin' ? 'Administrators' : user.email || user.socials ? 'With login' : user.pendingEmail ? 'Invited' : 'No login yet'
 
 /** Everybody in the system: residents, with or without a login, and admins */
 @Component({
@@ -90,10 +92,20 @@ export class UsersComponent implements OnInit {
     })
   }
 
+  /** What is going on with the email of somebody who still has to confirm one */
+  protected emailStatus({email, pendingEmail, linkWorksUntil}: User): string {
+    if (email) return `Changing to ${pendingEmail}`
+    return new Date(linkWorksUntil!).getTime() < Date.now() ? 'Invitation expired' : 'Invited, not confirmed yet'
+  }
+
+  protected socialsOf({socials}: User): string {
+    return (socials ?? []).map(titleOf).join(' and ')
+  }
+
   protected get visibleUsers(): User[] {
     return this.users!.filter(user =>
       (this.selectedGroup === null || groupOf(user) === this.selectedGroup)
-      && matchesSearch(this.searchText, [user.fullname, user.roomNumber, user.phone, user.email]))
+      && matchesSearch(this.searchText, [user.fullname, user.roomNumber, user.phone, user.email, user.pendingEmail]))
   }
 
   protected selectGroup(name: GroupName | null): void {

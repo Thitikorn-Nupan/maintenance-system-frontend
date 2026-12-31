@@ -3,17 +3,19 @@ import {formatDate} from "@angular/common";
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {FormControl, FormGroup, ValidatorFn} from "@angular/forms";
 import {finalize, Observable} from "rxjs";
+import {reasonOf} from "../../alerts/alert.interceptor";
 import {AlertService} from "../../alerts/alert.service";
 import {Account, AccountService} from "../../services/account.service";
+import {SOCIAL_PROVIDERS, SocialLoginService, SocialProvider, titleOf} from "../../services/social-login.service";
 import {squarePhoto} from "../../utils/square-photo";
 import {email, errorOf, newPassword, formatPhone, mobilePhone, optional, pastDate, phoneDigits, required, today, INVALID_FIELD} from "../../validation/validators";
 
-type Part = 'photo' | 'details' | 'email' | 'password'
+type Part = 'photo' | 'details' | 'email' | 'password' | 'socials'
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const PHOTO_MEGABYTES = 5
 
-/** Where somebody changes their own photo, details, email and password. Each part is saved on its own */
+/** Where somebody changes their own photo, details, email and password, and connects LINE and Google. Each part is saved on its own */
 @Component({
   selector: 'app-user-edit',
   templateUrl: './user-edit.component.html',
@@ -30,6 +32,8 @@ export class UserEditComponent implements OnInit, OnDestroy {
   protected saving : Part | null = null
   protected readonly today = today()
   protected readonly errorOf = errorOf
+  protected readonly providers = SOCIAL_PROVIDERS
+  protected readonly titleOf = titleOf
   private readonly destroyRef = inject(DestroyRef)
 
   protected readonly details = new FormGroup({
@@ -53,10 +57,20 @@ export class UserEditComponent implements OnInit, OnDestroy {
 
   constructor(private readonly accountService: AccountService,
               private readonly alertService: AlertService,
+              private readonly socialLoginService: SocialLoginService,
               private readonly host: ElementRef<HTMLElement>) {
     effect(() => {
       // Something else may have changed, and that keeps what is being typed here
-      if (this.account()) untracked(() => this.details.dirty || this.fillDetails())
+      const account = this.account()
+      if (!account) return
+      untracked(() => {
+        if (!this.details.dirty) this.fillDetails()
+        // There is nothing to ask for without a password
+        for (const current of [this.login.controls.password, this.password.controls.current]) {
+          if (account.hasPassword) current.enable()
+          else current.disable()
+        }
+      })
     })
   }
 
@@ -158,6 +172,26 @@ export class UserEditComponent implements OnInit, OnDestroy {
     if (!this.isComplete('password', this.password)) return
     const {current, next} = this.password.getRawValue()
     this.send('password', this.accountService.changePassword(current, next), () => this.password.reset())
+  }
+
+  protected connect(provider: SocialProvider): void {
+    this.saving = 'socials'
+    this.socialLoginService.start(provider, 'connect').subscribe({
+      error: response => {
+        this.saving = null
+        this.alertService.error(`${titleOf(provider)} not connected`, reasonOf(response))
+      }
+    })
+  }
+
+  protected disconnect(provider: SocialProvider): void {
+    this.send('socials', this.accountService.disconnectSocial(provider))
+  }
+
+  /** The back button of the browser may show the page as it was left for LINE or Google */
+  @HostListener('window:pageshow', ['$event.persisted'])
+  protected onReturn(persisted: boolean): void {
+    if (persisted && this.saving === 'socials') this.saving = null
   }
 
   /** Otherwise shows what to correct */

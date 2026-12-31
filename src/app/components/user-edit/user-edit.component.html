@@ -19,7 +19,7 @@
       <span class="facts">
         <span *ngIf="account.user.authorities === 'admin'; else resident"><ms-icon name="shield"></ms-icon>Administrator</span>
         <ng-template #resident><span><ms-icon name="door"></ms-icon>{{ account.user.roomNumber ? 'Room ' + account.user.roomNumber : 'Resident' }}</span></ng-template>
-        <span><ms-icon name="mail"></ms-icon>{{ account.user.email }}</span>
+        <span *ngIf="account.user.email"><ms-icon name="mail"></ms-icon>{{ account.user.email }}</span>
       </span>
     </div>
     <div class="photo-actions">
@@ -82,16 +82,21 @@
   <section aria-labelledby="email-title">
     <div>
       <h2 id="email-title">Email</h2>
-      <p class="about">You log in with this email. To change it, enter the new one and your password. We then send a link there to make sure it is yours.</p>
-      <p class="about">After a change, you can change it again in 3 days.</p>
+      <ng-container *ngIf="account.user.email; else addEmail">
+        <p class="about">You log in with this email. To change it, enter the new one{{ account.hasPassword ? ' and your password' : '' }}. We then send a link there to make sure it is yours.</p>
+        <p class="about">After a change, you can change it again in 3 days.</p>
+      </ng-container>
+      <ng-template #addEmail>
+        <p class="about">Add one to log in with an email and password too. We send a link there, and with that link you choose the password.</p>
+      </ng-template>
     </div>
     <div *ngIf="account.pendingEmail as pending; else emailForm" class="box">
       <div class="pending">
         <span class="pending-icon"><ms-icon name="mail"></ms-icon></span>
         <div>
           <h3>Check your inbox</h3>
-          <p>We sent a link to <strong>{{ pending }}</strong>. Open it within 1 hour to confirm that this is your email.</p>
-          <p class="hint">Until then you log in with {{ account.user.email }}. Nothing there? Look in the spam folder too.</p>
+          <p>We sent a link to <strong>{{ pending }}</strong>. Open it within {{ account.user.email ? '1 hour' : '3 days' }} to confirm that this is your email.</p>
+          <p class="hint"><ng-container *ngIf="account.user.email">Until then you log in with {{ account.user.email }}. </ng-container>Nothing there? Look in the spam folder too.</p>
         </div>
       </div>
       <div class="end">
@@ -114,9 +119,9 @@
     </ng-template>
     <ng-template #changeForm>
     <form id="email" class="box" [formGroup]="login" (ngSubmit)="changeEmail()" novalidate>
-      <p class="current">Current email<strong>{{ account.user.email }}</strong></p>
+      <p *ngIf="account.user.email" class="current">Current email<strong>{{ account.user.email }}</strong></p>
       <div class="field">
-        <label for="account-email">New email</label>
+        <label for="account-email">{{ account.user.email ? 'New email' : 'Email' }}</label>
         <input
           id="account-email" type="text" inputmode="email" maxlength="200" autocomplete="email" autocapitalize="none" spellcheck="false"
           msTyping="no-spaces" formControlName="email"
@@ -124,7 +129,7 @@
         />
         <p id="account-email-error" class="error">{{ errorOf(login.controls.email) }}</p>
       </div>
-      <ms-password-field fieldId="email-password" autocomplete="current-password" label="Current password" [control]="login.controls.password"></ms-password-field>
+      <ms-password-field *ngIf="account.hasPassword" fieldId="email-password" autocomplete="current-password" label="Current password" [control]="login.controls.password"></ms-password-field>
       <div class="end">
         <button class="action primary" type="submit" [disabled]="saving === 'email'">{{ saving === 'email' ? 'Sending…' : 'Send confirmation' }}</button>
       </div>
@@ -135,16 +140,34 @@
   <section aria-labelledby="password-title">
     <div>
       <h2 id="password-title">Password</h2>
-      <p class="about">Use one that you do not use anywhere else.</p>
+      <p class="about">{{ account.hasPassword || !account.user.email ? 'Use one that you do not use anywhere else.' : 'You do not have one yet. Set one to log in with your email too.' }}</p>
     </div>
-    <form id="password" class="box" [formGroup]="password" (ngSubmit)="changePassword()" novalidate>
-      <ms-password-field fieldId="password-current" autocomplete="current-password" label="Current password" [control]="password.controls.current"></ms-password-field>
+    <p *ngIf="!account.user.email" class="box about">Add an email first. You choose your password with the link that we send there.</p>
+    <form *ngIf="account.user.email" id="password" class="box" [formGroup]="password" (ngSubmit)="changePassword()" novalidate>
+      <ms-password-field *ngIf="account.hasPassword" fieldId="password-current" autocomplete="current-password" label="Current password" [control]="password.controls.current"></ms-password-field>
       <ms-password-field fieldId="password-next" autocomplete="new-password" label="New password" hint="At least 8 characters" [control]="password.controls.next"></ms-password-field>
       <ms-password-field fieldId="password-repeat" autocomplete="new-password" label="New password again" [control]="password.controls.repeat"></ms-password-field>
       <div class="end">
-        <button class="action primary" type="submit" [disabled]="saving === 'password'">{{ saving === 'password' ? 'Saving…' : 'Change password' }}</button>
+        <button class="action primary" type="submit" [disabled]="saving === 'password'">{{ saving === 'password' ? 'Saving…' : account.hasPassword ? 'Change password' : 'Set password' }}</button>
       </div>
     </form>
+  </section>
+
+  <section aria-labelledby="socials-title">
+    <div>
+      <h2 id="socials-title">LINE and Google</h2>
+      <p class="about">Connect them to log in without typing your password.</p>
+    </div>
+    <ul id="socials" class="box socials">
+      <li *ngFor="let provider of providers">
+        <ms-social-logo [provider]="provider"></ms-social-logo>
+        <span class="social-name">{{ titleOf(provider) }}<span class="hint">{{ account.socials.includes(provider) ? 'Connected' : 'Not connected' }}</span></span>
+        <button *ngIf="account.socials.includes(provider); else connectButton" class="action" type="button" [disabled]="saving === 'socials'" (click)="disconnect(provider)" [attr.aria-label]="'Disconnect ' + titleOf(provider)">Disconnect</button>
+        <ng-template #connectButton>
+          <button class="action primary" type="button" [disabled]="saving === 'socials'" (click)="connect(provider)" [attr.aria-label]="'Connect ' + titleOf(provider)">Connect</button>
+        </ng-template>
+      </li>
+    </ul>
   </section>
   </ng-container>
 </main>

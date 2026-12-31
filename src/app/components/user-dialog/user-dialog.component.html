@@ -69,20 +69,30 @@
 
       <section class="login">
         <h3>Login</h3>
-        <p class="optional">Lets this person log in and see their own invoices. Leave empty for no login.</p>
+        <p class="optional">{{ user?.email
+          ? 'After you enter another email, we send a link there. Until it is opened, this person logs in with the current one. Leave empty for no login.'
+          : user?.socials ? 'This person logs in with LINE or Google. We can also send a link to an email, to confirm it and choose a password.'
+          : 'We send a link to this email, so that this person can confirm it and choose a password. Leave empty for no login.' }}</p>
+        <div *ngIf="user?.pendingEmail as pending" class="waiting" role="status">
+          <ms-icon [name]="resending === 'done' ? 'check' : linkExpired ? 'warning' : 'mail'"></ms-icon>
+          <p *ngIf="resending === 'done'; else waiting">A new link was sent to <strong>{{ pending }}</strong></p>
+          <ng-template #waiting>
+            <p><strong>{{ pending }}</strong> {{ linkExpired ? 'was not confirmed in time. The link has expired.' : 'is not confirmed yet. The link works until ' + (user!.linkWorksUntil | date: 'd MMM y, HH:mm') + '.' }}</p>
+            <button class="action" type="button" [disabled]="saving || resending === 'busy'" (click)="resendLink()">{{ resending === 'busy' ? 'Sending…' : 'Send again' }}</button>
+          </ng-template>
+        </div>
         <div class="field">
           <label for="user-email">Email</label>
           <input
             id="user-email" type="text" inputmode="email" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false"
             msTyping="no-spaces" formControlName="email"
-            [attr.aria-invalid]="!!errorOf(form.controls.email) || (form.touched && !!form.errors)" aria-describedby="user-email-error"
+            [attr.aria-invalid]="!!errorOf(form.controls.email)" aria-describedby="user-email-error"
           />
-          <p id="user-email-error" class="error">{{ errorOf(form.controls.email) || errorOf(form) }}</p>
+          <p id="user-email-error" class="error">{{ errorOf(form.controls.email) }}</p>
         </div>
         <ms-password-field
-          fieldId="user-password" autocomplete="new-password" [control]="form.controls.password"
-          [label]="user?.email ? 'New password' : 'Password'"
-          [hint]="user?.email ? 'Leave empty to keep the current password' : 'At least 8 characters'"
+          *ngIf="user?.email" fieldId="user-password" autocomplete="new-password" [control]="form.controls.password"
+          label="New password" hint="Leave empty to keep the current password"
         ></ms-password-field>
       </section>
     </form>

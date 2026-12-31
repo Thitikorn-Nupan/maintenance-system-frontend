@@ -15,13 +15,75 @@
 
 .providers {
   display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
 
-.providers .action {
-  justify-content: center;
-  border-color: #87958c;
+/* The logo on the left and the text in the middle, like the login buttons of LINE and Google are drawn */
+.provider {
+  display: flex;
+  align-items: stretch;
+  min-height: 48px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #87958c;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+}
+
+.provider span {
+  flex: 1;
+  align-self: center;
+  padding: 8px 52px 8px 8px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.provider ms-social-logo {
+  align-self: center;
+  margin: 0 11px;
+}
+
+.provider:hover {
+  background: #f4f6f4;
+}
+
+.provider:focus-visible {
+  outline: 3px solid var(--ms-focus);
+  outline-offset: 2px;
+}
+
+/* These colors, and the line after the logo, are the rules of LINE for its login button */
+.line {
+  --line-logo: #fff;
+  border-color: #06c755;
+  background: #06c755;
+  color: #fff;
+}
+
+.line ms-social-logo {
+  width: 28px;
+  height: 28px;
+  margin: 0 9px;
+}
+
+.line span {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  border-left: 1px solid #00000014;
+}
+
+.line:hover {
+  background: #05b34c;
+}
+
+.line:active {
+  background: #048b3b;
+}
+
+.provider:disabled {
+  opacity: .6;
 }
 
 .notice {
@@ -32,4 +94,16 @@
   margin-top: 12px;
   color: var(--ms-muted);
   text-align: center;
+}
+
+.consent {
+  margin: 14px 0 0;
+  color: var(--ms-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+:host .consent strong {
+  color: var(--ms-ink);
+  font-weight: 600;
 }

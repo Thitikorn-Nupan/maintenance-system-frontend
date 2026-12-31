@@ -1,11 +1,8 @@
-import {Component, Input} from '@angular/core';
+import {Component, HostListener, Input} from '@angular/core';
+import {reasonOf} from "../../alerts/alert.interceptor";
+import {SOCIAL_PROVIDERS, SocialLoginService, SocialProvider, titleOf} from "../../services/social-login.service";
 
-type Provider = 'Google' | 'Facebook'
-
-/**
- * Buttons to log in or sign up with a social account. The backend has no such login yet, so for now they only say that.
- * To connect one: register the app with the provider, add the login to the backend, and start it in choose().
- */
+/** Buttons to log in or sign up with LINE or Google. Both do the same: somebody new is asked for a name afterwards */
 @Component({
   selector: 'ms-social-login',
   templateUrl: './social-login.component.html',
@@ -14,11 +11,34 @@ type Provider = 'Google' | 'Facebook'
 export class SocialLoginComponent {
 
   @Input({required: true}) public verb! : 'Log in' | 'Sign up'
+  /** Whether the session stays after closing the browser */
+  @Input() public remember = false
 
+  protected readonly providers = SOCIAL_PROVIDERS
+  protected readonly titleOf = titleOf
+  /** Which one is being opened */
+  protected leaving : SocialProvider | null = null
   protected notice = ''
 
-  protected choose(provider: Provider): void {
-    this.notice = `${this.verb} with ${provider} is not available yet. Use your email and password.`
+  constructor(private readonly socialLoginService: SocialLoginService) {}
+
+  protected choose(provider: SocialProvider): void {
+    this.leaving = provider
+    this.notice = ''
+    this.socialLoginService.start(provider, 'login', this.remember).subscribe({
+      error: response => {
+        this.leaving = null
+        this.notice = reasonOf(response)
+      }
+    })
+  }
+
+  /** The back button of the browser may show the page as it was left */
+  @HostListener('window:pageshow', ['$event.persisted'])
+  protected onReturn(persisted: boolean): void {
+    if (!persisted) return
+    this.leaving = null
+    this.notice = ''
   }
 
 }

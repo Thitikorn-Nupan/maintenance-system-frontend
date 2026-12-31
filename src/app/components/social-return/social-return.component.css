@@ -1,0 +1,100 @@
+.steps {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+/* A bar for every step. Its text is what tells which one it is, not only the color */
+.steps li {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 4px solid var(--ms-line);
+  color: var(--ms-muted);
+  font-size: 14px;
+}
+
+.steps .passed, .steps [aria-current] {
+  border-color: var(--ms-ink);
+  color: var(--ms-ink);
+}
+
+.steps [aria-current] {
+  font-weight: 700;
+}
+
+.steps ms-icon {
+  flex-basis: 16px;
+  width: 16px;
+  height: 16px;
+}
+
+.face img {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+:host h1 {
+  overflow-wrap: anywhere;
+}
+
+.known {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 20px;
+  color: var(--ms-muted);
+}
+
+:host .known strong {
+  display: block;
+  color: var(--ms-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  margin: 0 0 16px;
+  color: var(--ms-muted);
+}
+
+.code input {
+  min-height: 60px;
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: 10px;
+  text-align: center;
+  text-indent: 10px;
+}
+
+.code input::placeholder {
+  color: #b5bfb8;
+}
+
+.spam {
+  margin-top: 20px;
+  text-align: center;
+}
+
+.after {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.after .action {
+  justify-content: center;
+}
+
+.after .action:disabled {
+  opacity: .6;
+}
+
+@media (max-width: 400px) {
+  .after { grid-template-columns: 1fr; }
+}

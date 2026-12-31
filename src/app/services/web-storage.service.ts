@@ -1,7 +1,6 @@
 import {Injectable} from '@angular/core';
 import {User} from "../entities/user";
 import * as jwt_decode from "jwt-decode";
-import {ResponseLogin} from "../entities/response-login";
 import {JwtResponse} from "../entities/register/jwt-response";
 
 export type Role = 'admin' | 'user'
@@ -55,7 +54,7 @@ export class WebStorageService {
   }
 
   /** A remembered session is still there after closing the browser, until the token expires */
-  public startSession(response: ResponseLogin, remember: boolean): void {
+  public startSession(response: JwtResponse, remember: boolean): void {
     this.endSession();
     (remember ? localStorage : sessionStorage).setItem('jwtResponse', JSON.stringify(response))
   }

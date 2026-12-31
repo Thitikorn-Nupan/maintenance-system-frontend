@@ -1,39 +1,27 @@
 import {NgModule} from '@angular/core';
-import {RouterModule, Routes} from '@angular/router';
-import {ProblemAndInvoiceDetailsComponent} from "./components/problem-and-invoice-details/problem-and-invoice-details.component";
-import {LoginComponent} from "./components/login/login.component";
-import {RoomsComponent} from "./components/rooms/rooms.component";
-import {UsersComponent} from "./components/users/users.component";
-import {MyInvoicesComponent} from "./components/my-invoices/my-invoices.component";
-import {SignUpComponent} from "./components/sign-up/sign-up.component";
-import {ForgotPasswordComponent} from "./components/forgot-password/forgot-password.component";
-import {CompaniesComponent} from "./components/companies/companies.component";
-import {InvoicesComponent} from "./components/invoices/invoices.component";
-import {ConfirmEmailComponent} from "./components/confirm-email/confirm-email.component";
-import {UserEditComponent} from "./components/user-edit/user-edit.component";
-import {allow, visitorOnly} from "./auth/auth.guard";
+import {RouterModule, Routes, UrlMatcher} from '@angular/router';
 
+/** Leaves the address to the routes of a module, so that the module is only loaded for its own pages */
+const pages = (...names: string[]): UrlMatcher => segments => names.includes(segments[0]?.path) ? {consumed: []} : null
+
+// A user may only look at the companies and at their own invoices, and change their own account. The backend has the same rules
 const routes: Routes = [
   {path: '', redirectTo: 'login', pathMatch: 'full'},
   {
-    path: '', canActivateChild: [visitorOnly], children: [
-      {path: 'login', component: LoginComponent},
-      {path: 'sign-up', component: SignUpComponent},
-      {path: 'forgot-password', component: ForgotPasswordComponent},
-    ]
+    matcher: pages('login', 'sign-up', 'forgot-password', 'confirm-email', 'set-password', 'auth'),
+    loadChildren: () => import('./modules/login.module').then(file => file.LoginModule)
   },
-  // A user may only look at the companies and at their own invoices, and change their own account. The backend has the same rules
-  {path: 'companies', component: CompaniesComponent, canActivate: [allow('admin', 'user')]},
-  {path: 'user-edit-form', component: UserEditComponent, canActivate: [allow('admin', 'user')]},
-  {path: 'confirm-email', component: ConfirmEmailComponent}, // may be opened on a phone where nobody is logged in
-  {path: 'my-invoices', component: MyInvoicesComponent, canActivate: [allow('user')]},
   {
-    path: '', canActivateChild: [allow('admin')], children: [
-      {path: 'home', component: ProblemAndInvoiceDetailsComponent},
-      {path: 'users', component: UsersComponent},
-      {path: 'rooms', component: RoomsComponent},
-      {path: 'invoices', component: InvoicesComponent},
-    ]
+    matcher: pages('home', 'users', 'rooms', 'invoices'),
+    loadChildren: () => import('./modules/admin.module').then(file => file.AdminModule)
+  },
+  {
+    matcher: pages('companies', 'my-invoices'),
+    loadChildren: () => import('./modules/resident.module').then(file => file.ResidentModule)
+  },
+  {
+    matcher: pages('user-edit-form'),
+    loadChildren: () => import('./modules/account.module').then(file => file.AccountModule)
   },
   {path: '**', redirectTo: 'login'},
 ];

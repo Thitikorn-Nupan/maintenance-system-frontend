@@ -2,7 +2,7 @@
   <div class="top">
     <div>
       <h1>Users</h1>
-      <p class="intro">Everyone in the system. Add an email and a password to a resident so that they can log in and see their own invoices.</p>
+      <p class="intro">Everyone in the system. Add an email to a resident to invite them. They confirm it, choose a password and can then see their own invoices.</p>
     </div>
     <button class="action new" type="button" (click)="openForm(null)"><ms-icon name="plus"></ms-icon>New user</button>
   </div>
@@ -57,7 +57,7 @@
             <tr *ngFor="let user of pageOf(shown, page); trackBy: userId" [class.just-created]="user.id === newId">
               <td class="person"><strong>{{ user.fullname }}</strong><span class="muted">{{ user.authorities === 'admin' ? 'Administrator' : 'Resident' }}</span></td>
               <td class="room"><ng-container *ngIf="user.roomNumber; else none">Room {{ user.roomNumber }}</ng-container></td>
-              <td class="login">{{ user.email }}<span *ngIf="!user.email" class="muted">No login yet</span></td>
+              <td class="login">{{ user.email || user.pendingEmail }}<span *ngIf="user.pendingEmail" class="muted">{{ emailStatus(user) }}</span><span *ngIf="user.socials" class="muted">{{ user.email ? 'Also with' : 'Logs in with' }} {{ socialsOf(user) }}</span><span *ngIf="!user.email && !user.pendingEmail && !user.socials" class="muted">No login yet</span></td>
               <td class="phone">
                 <a *ngIf="user.phone; else none" class="call" [href]="'tel:' + user.phone"><ms-icon name="phone"></ms-icon>{{ user.phone }}</a>
               </td>

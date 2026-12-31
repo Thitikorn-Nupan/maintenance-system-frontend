@@ -1,0 +1,94 @@
+<main class="auth-card">
+  <ng-container *ngIf="newcomer; else noForm">
+    <ol class="steps" aria-label="Steps">
+      <li class="passed"><ms-icon name="check"></ms-icon>{{ titleOf(provider!) }}</li>
+      <li [class.passed]="sentTo" [attr.aria-current]="sentTo ? null : 'step'"><ms-icon *ngIf="sentTo" name="check"></ms-icon>Details</li>
+      <li *ngIf="!newcomer.email" [attr.aria-current]="sentTo ? 'step' : null">Confirm</li>
+    </ol>
+
+    <ng-container *ngIf="!sentTo">
+      <div class="auth-head">
+        <span class="face">
+          <img *ngIf="newcomer.picture && !pictureFailed; else logo" [src]="newcomer.picture" width="72" height="72" alt="" referrerpolicy="no-referrer" (error)="pictureFailed = true"/>
+          <ng-template #logo><span class="mark"><ms-social-logo [provider]="provider!"></ms-social-logo></span></ng-template>
+        </span>
+        <h1>Welcome{{ newcomer.fullname ? ', ' + newcomer.fullname : '' }}</h1>
+        <p class="intro">{{ newcomer.email
+          ? 'Check your name to finish. The dormitory office uses it to find your room and invoices.'
+          : 'Tell us your name and email. After this once, ' + titleOf(provider!) + ' is all you need to log in.' }}</p>
+      </div>
+
+      <p *ngIf="failure" class="notice failure" role="alert"><ms-icon name="warning"></ms-icon>{{ failure }}</p>
+
+      <form [formGroup]="details" (ngSubmit)="saveDetails()" novalidate>
+        <div class="field">
+          <label for="social-name">Full name</label>
+          <input
+            id="social-name" type="text" maxlength="100" autocomplete="name" msTyping="words" formControlName="fullname"
+            [attr.aria-invalid]="!!errorOf(details.controls.fullname)" aria-describedby="social-name-error"
+          />
+          <p id="social-name-error" class="error">{{ errorOf(details.controls.fullname) }}</p>
+        </div>
+        <p *ngIf="newcomer.email; else emailField" class="known"><ms-icon name="check"></ms-icon><span>Email from {{ titleOf(provider!) }}<strong>{{ newcomer.email }}</strong></span></p>
+        <ng-template #emailField>
+          <div class="field">
+            <label for="social-email">Email</label>
+            <input
+              id="social-email" type="text" inputmode="email" maxlength="200" autocomplete="email" autocapitalize="none" spellcheck="false"
+              msTyping="no-spaces" formControlName="email"
+              [attr.aria-invalid]="!!errorOf(details.controls.email)" aria-describedby="social-email-error social-email-hint"
+            />
+            <p id="social-email-error" class="error">{{ errorOf(details.controls.email) }}</p>
+          </div>
+          <p id="social-email-hint" class="hint">Already have an account here? Enter its email, and we connect {{ titleOf(provider!) }} to it.</p>
+        </ng-template>
+        <button class="action submit" type="submit" [disabled]="busy">{{ newcomer.email ? (busy ? 'Creating…' : 'Create account') : busy ? 'Sending…' : 'Send code' }}</button>
+      </form>
+    </ng-container>
+
+    <ng-container *ngIf="sentTo">
+      <div class="auth-head" role="status">
+        <span class="mark"><ms-icon name="mail"></ms-icon></span>
+        <h1>Enter the code</h1>
+        <p class="intro">We sent 6 digits to <strong>{{ sentTo }}</strong> They work for 10 minutes.</p>
+      </div>
+
+      <p *ngIf="failure" class="notice failure" role="alert"><ms-icon name="warning"></ms-icon>{{ failure }}</p>
+      <p *ngIf="sentAgain && !failure" class="notice" role="status"><ms-icon name="check"></ms-icon>We sent a new code. The older one no longer works.</p>
+
+      <form (ngSubmit)="confirm()" novalidate>
+        <div class="field code">
+          <label for="social-code">Code</label>
+          <input
+            #field id="social-code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="––––––"
+            [formControl]="answer" (input)="typeCode(field)" [attr.aria-invalid]="!!failure || !!errorOf(answer)" aria-describedby="social-code-error"
+          />
+          <p id="social-code-error" class="error">{{ errorOf(answer) }}</p>
+        </div>
+        <button class="action submit" type="submit" [disabled]="busy">{{ busy ? 'One moment…' : 'Confirm and log in' }}</button>
+      </form>
+
+      <p class="hint spam">Nothing there? Look in the spam folder too.</p>
+      <div class="after">
+        <button class="action" type="button" [disabled]="busy || countdown.secondsLeft > 0" (click)="saveDetails()">{{ countdown.secondsLeft ? 'Send again in ' + countdown.secondsLeft + ' s' : 'Send again' }}</button>
+        <button class="action" type="button" [disabled]="busy" (click)="changeEmail()">Change email</button>
+      </div>
+    </ng-container>
+  </ng-container>
+
+  <ng-template #noForm>
+    <div *ngIf="failure; else checking" class="auth-head" role="alert">
+      <span class="mark"><ms-icon name="warning"></ms-icon></span>
+      <h1>You are not logged in</h1>
+      <p class="intro">{{ failure }}</p>
+    </div>
+    <ng-template #checking>
+      <div class="auth-head" role="status">
+        <span class="mark"><ms-social-logo *ngIf="provider" [provider]="provider"></ms-social-logo></span>
+        <h1>One moment…</h1>
+        <p class="intro">We are checking who you are.</p>
+      </div>
+    </ng-template>
+    <a *ngIf="failure" class="action submit" routerLink="/login">Back to login</a>
+  </ng-template>
+</main>

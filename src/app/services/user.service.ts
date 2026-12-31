@@ -7,8 +7,8 @@ import {alertOn} from "../alerts/alert.interceptor";
 import {WebStorageService} from "./web-storage.service";
 import {JwtResponse} from "../entities/register/jwt-response";
 
-/** The API never sends a password. Sending one sets it; while editing, null keeps the current one */
-export type UserWithPassword = Omit<User, 'authorities' | 'birthday'> & {birthday: string | null, password: string | null}
+/** The API never sends a password. Sending one sets it, for somebody who has a login; null keeps the current one */
+export type UserWithPassword = Omit<User, 'authorities' | 'birthday' | 'pendingEmail' | 'linkWorksUntil'> & {birthday: string | null, password: string | null}
 
 @Injectable({
   providedIn: 'root'
@@ -27,11 +27,17 @@ export class UserService {
   }
 
   public addUser(user : Omit<UserWithPassword, 'id'>): Observable<Boolean> {
-    return this.http.post<Boolean>(`${this.baseUrl}/insertOne`,user,{context: alertOn(`${user.fullname} added`, 'User not added'), headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
+    return this.http.post<Boolean>(`${this.baseUrl}/insertOne`,user,{context: alertOn(user.email ? `${user.fullname} added. Invitation sent to ${user.email}` : `${user.fullname} added`, 'User not added'), headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
   }
 
-  public editUser(user : UserWithPassword): Observable<Boolean> {
-    return this.http.put<Boolean>(`${this.baseUrl}/updateOne`,user,{context: alertOn(`Changes to ${user.fullname} saved`, 'Changes not saved'), headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
+  /** With sendsLink the alert also tells that a link went to the new email */
+  public editUser(user : UserWithPassword, sendsLink : boolean): Observable<Boolean> {
+    return this.http.put<Boolean>(`${this.baseUrl}/updateOne`,user,{context: alertOn(`Changes to ${user.fullname} saved${sendsLink ? `. Link sent to ${user.email}` : ''}`, 'Changes not saved'), headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
+  }
+
+  /** For an email that is not confirmed yet */
+  public resendLink(id : number, email : string): Observable<Boolean> {
+    return this.http.post<Boolean>(`${this.baseUrl}/resendLink?id=${id}`,null,{context: alertOn(`Link sent to ${email}`, 'Link not sent'), headers: {Authorization: `Bearer ${this.jwtResponse.token}`}});
   }
 
   public removeUser({id, fullname} : User): Observable<Boolean> {

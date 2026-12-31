@@ -23,8 +23,9 @@ export class UserAuthenticateService {
     return this.http.post<ResponseLogin>(`${this.baseUrl}/login`, user)
   }
 
-  public signIn(user: any) {
-    return this.http.post<Boolean>(`${this.baseUrl}/signIn`, user)
+  /** Sends a link to the email. The account is made when that link is opened */
+  public signUp(user: {fullname: string, email: string}) {
+    return this.http.post<boolean>(`${this.baseUrl}/signUp`, user)
   }
 
   public getUser(id:number) {

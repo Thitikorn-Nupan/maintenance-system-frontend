@@ -1,6 +1,7 @@
 import {formatDate} from '@angular/common';
 import {Component, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild} from '@angular/core';
 import {FormControl, FormGroup} from "@angular/forms";
+import {reasonOf} from "../../alerts/alert.interceptor";
 import {User} from "../../entities/user";
 import {RoomService} from "../../services/room.service";
 import {UserService} from "../../services/user.service";
@@ -9,7 +10,10 @@ import {email, errorOf, newPassword, optional, pastDate, phoneDigits, phoneNumbe
 import {DialogComponent} from "../dialog/dialog.component";
 import {Option} from "../select/select.component";
 
-/** Form in a modal that adds a resident, or edits the given one and their login. Of an administrator it only shows the details */
+/**
+ * Form in a modal that adds a resident, or edits the given one. Their email only counts once they opened the link that
+ * is sent there; with the first one they also choose their password. Of an administrator it only shows the details
+ */
 @Component({
   selector: 'ms-user-dialog',
   templateUrl: './user-dialog.component.html',
@@ -31,6 +35,8 @@ export class UserDialogComponent implements OnInit {
   /** Administrators change their own details in the account settings. The backend has the same rule */
   protected viewOnly = false
   protected isMe = false
+  /** Sending the link again, for an email that is not confirmed yet */
+  protected resending : 'no' | 'busy' | 'done' = 'no'
   protected saving = false
   protected askDiscard = false
   protected readonly today = today()
@@ -44,11 +50,7 @@ export class UserDialogComponent implements OnInit {
     gender: new FormControl('', {nonNullable: true}),
     email: new FormControl('', {nonNullable: true, validators: optional(email)}),
     password: new FormControl('', {nonNullable: true, validators: optional(newPassword)}),
-  }, {validators: form => {
-    const {email, password} = form.value
-    if (password && !email) return {message: 'Enter the email that goes with this password.'}
-    return email && !password && !this.user?.email ? {message: 'Also enter a password for this new login.'} : null
-  }})
+  })
 
   constructor(private readonly userService: UserService,
               private readonly roomService: RoomService,
@@ -70,7 +72,7 @@ export class UserDialogComponent implements OnInit {
       phone: phone ?? '',
       birthday: birthday ? formatDate(birthday, 'yyyy-MM-dd', 'en-US') : '',
       gender: gender ?? '',
-      email: address ?? ''
+      email: address ?? this.user.pendingEmail ?? ''
     })
   }
 
@@ -94,10 +96,7 @@ export class UserDialogComponent implements OnInit {
     if (this.saving) return
     this.form.markAllAsTouched()
     if (this.form.invalid) {
-      const field = this.host.nativeElement.querySelector<HTMLElement>(INVALID_FIELD)
-        // only half of the login is filled in
-        ?? this.host.nativeElement.querySelector<HTMLElement>(this.form.value.email ? '#user-password' : '#user-email')
-      field?.focus()
+      this.host.nativeElement.querySelector<HTMLElement>(INVALID_FIELD)?.focus()
       return
     }
     const values = this.form.getRawValue()
@@ -108,12 +107,13 @@ export class UserDialogComponent implements OnInit {
       birthday: values.birthday || null,
       gender: values.gender || null,
       email: values.email || null,
-      password: values.password || null
+      password: values.email && values.password || null
     }
+    const sendsLink = !!user.email && ![this.user?.email, this.user?.pendingEmail].some(known => known?.toLowerCase() === user.email!.toLowerCase())
 
     this.saving = true
     this.form.disable()
-    const request = this.user ? this.userService.editUser({id: this.user.id, ...user}) : this.userService.addUser(user)
+    const request = this.user ? this.userService.editUser({id: this.user.id, ...user}, sendsLink) : this.userService.addUser(user)
     request.subscribe({
       next: done => {
         this.stopSaving()
@@ -129,12 +129,32 @@ export class UserDialogComponent implements OnInit {
           this.host.nativeElement.querySelector<HTMLElement>('#user-room')?.focus()
           return
         }
+        if (/already in use|already invited|email could not be sent/.test(response.error?.message)) {
+          this.form.controls.email.setErrors({message: reasonOf(response) + '.'})
+          this.host.nativeElement.querySelector<HTMLElement>('#user-email')?.focus()
+          return
+        }
         const taken = /Duplicate entry .* for key '(?:users\.)?(phone|email)'/.exec(response.error?.message)?.[1] as 'phone' | 'email' | undefined
         if (taken) {
           this.form.controls[taken].setErrors({message: `Another user already has this ${taken === 'phone' ? 'phone number' : 'email'}.`})
           this.host.nativeElement.querySelector<HTMLElement>(`#user-${taken}`)?.focus()
         }
       }
+    })
+  }
+
+  protected get linkExpired(): boolean {
+    return new Date(this.user!.linkWorksUntil!).getTime() < Date.now()
+  }
+
+  protected resendLink(): void {
+    this.resending = 'busy'
+    this.userService.resendLink(this.user!.id, this.user!.pendingEmail!).subscribe({
+      next: () => {
+        this.resending = 'done'
+        this.saved.emit()
+      },
+      error: () => (this.resending = 'no') // the alert tells what went wrong
     })
   }
 
